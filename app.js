@@ -1083,7 +1083,7 @@ function drawPlan() {
         for (let d = 0; d <= 10; d += 2) g += `<text x="${x(sp.start + d)}" y="${H - 6}" font-size="10" fill="currentColor" opacity=".7">G${d}</text>`; }
     }
     svg.innerHTML = g; };
-  if (window._pro) window._pro.disconnect(); window._pro = new ResizeObserver(draw); window._pro.observe(svg);
+  if (window._pro) window._pro.disconnect(); window._pro = new ResizeObserver(draw); window._pro.observe(svg); requestAnimationFrame(draw); setTimeout(draw, 250);
 }
 function guideSteps() {
   const O = S.office, ag = S.method === 'scrum' || S.method === 'hybrid';
