@@ -484,5 +484,9 @@ Elif`,
           { t: '(Onu atlayıp doğrudan sponsora şikâyet et.)', e: { m: -12 }, f: 'Yeni IT müdürüyle kötü bir başlangıç yaptın.' }] }) }
 ];
 
-return { chars, phases, refs, docs, meetings, raci, risks, missions, events, roles, team, projects, otasks, blockers, candidates, customers };
+const scenarios = {
+  sdwan: { id: 'sdwan', title: 'SD-WAN dönüşümü', proj: 'Anadolu Lojistik · SD-WAN', len: '12 hafta · yaklaşık 3–4 saat', desc: '45 depoyu MPLS’ten SD-WAN’a taşı; ekip ofisinde iki proje daha yürüt. Tüm özellikler: canlı toplantılar, sprintler, EVM, faz kapıları.', missions, events },
+  sdwanShort: { id: 'sdwanShort', title: 'SD-WAN · Kickoff haftası', proj: 'Anadolu Lojistik · SD-WAN', len: '1 hafta · yaklaşık 20–30 dakika', desc: 'Projenin ilk haftası: atama, metodoloji, kickoff toplantısı, tutanak, başlatma belgesi, RACI ve Kapı 1. Kısa bir deneme için.', missions, events, limitId: 'm8', short: true }
+};
+return { chars, phases, refs, docs, meetings, raci, risks, missions, events, roles, team, projects, otasks, blockers, candidates, customers, scenarios };
 })();

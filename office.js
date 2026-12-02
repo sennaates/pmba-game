@@ -56,7 +56,7 @@ const atDesk = p => S.min < 1080 || (p.ot === S.day && S.min < 1200);
 function spend(mins) { if (!S || !S.office) return; const from = S.min; S.min = Math.min(S.min + mins, 23 * 60 + 59); work(from, S.min); }
 function speed(p, it, n) {
   const O = S.office;
-  let sp = p.skill * (1 / n) * (p.role === it.r ? 1 : (O.mods.pair ? 0.7 : 0.5)) * (O.en[p.id] < 30 ? 0.5 : 1);
+  let sp = DF().sp * p.skill * (1 / n) * (p.role === it.r ? 1 : (O.mods.pair ? 0.7 : 0.5)) * (O.en[p.id] < 30 ? 0.5 : 1);
   if (here().some(q => q.mentor === p.id)) sp *= 0.7;
   return sp;
 }
@@ -75,7 +75,7 @@ function work(from, to) {
       it.w += sp; if (!st.done) st.prog = Math.min(x.e, st.prog + sp);
       if (it.start === undefined) it.start = S.day;
       O.ac[x.p] += cost / n;
-      const pb = ((O.mods.testenv && (it.r === 'qa' || it.r === 'dev')) ? 0.003 : 0.006) * hrs;
+      const pb = DF().bl * ((O.mods.testenv && (it.r === 'qa' || it.r === 'dev')) ? 0.003 : 0.006) * hrs;
       if (Math.random() < pb) { const l = G.blockers[it.r]; it.blocked = l[Math.floor(Math.random() * l.length)]; it.seen = !agileRole(it.r) ? false : false; it.bday = S.day; st.bday = S.day; feed(`${nm(p.id)}: “${it.t}” işinde bir sorun çıktı.`); }
     });
     O.en[p.id] = clamp(O.en[p.id] + (n === 0 ? 1 : n === 1 ? (S.method === 'kanban' ? -0.25 : -0.4) : (O.mods.wip ? -0.6 : -1)) * hrs - (otH ? 2.5 * otH : 0));
@@ -195,7 +195,7 @@ function bossCheck() {
   const benchW = O.bench - (O.benchSeen || 0); O.benchSeen = O.bench;
   let delta = (avgH - 66) / 5 + (avgV - 66) / 6 - late * 2;
   if (wc.e.cpi < 0.9) delta -= 3; if (ws.e.spi < 0.85) delta -= 3; if (benchW > 100000) delta -= 2;
-  S.boss = clamp(S.boss + Math.min(3, Math.round(delta)));
+  S.boss = clamp(S.boss + Math.min(DF().cap, Math.round(delta < 0 ? delta * DF().neg : delta)));
   const sd = evm('sdwan'); apply({ b: sd.cpi < 0.9 ? -4 : sd.cpi < 1 ? -1 : 1 });
   const wk = Math.floor(S.day / 5);
   const notes = [];
@@ -224,7 +224,7 @@ function lateComplaint(x) {
     'Gecikme olduğunda müşteri memnuniyeti iletişimin dürüstlüğüne ve telafinin somutluğuna bağlıdır.', { p: x.p, t: x.id });
 }
 function endDay() {
-  if (!S || S.failed || S.mi >= G.missions.length) return;
+  if (!S || S.failed || S.mi >= LAST()) return;
   const O = S.office, m = cur();
   work(S.min, 1200);
   const dayN = S.day;
@@ -253,7 +253,7 @@ function endDay() {
   if (S.recovery && S.day >= S.recovery) { const r = S.recovery; S.recovery = 0; if (S.boss < 40) { const p = lowest(); if (p) { fire(p.id, true); S.mails.unshift({ id: 'rec-' + r, from: 'kemal', subj: 'Kurtarma planı', body: `Bir hafta verdim ama tablo düzelmedi. ${nm(p.id)} ile yollarımızı ayırdım.\n\nKemal`, at: dayLabel(S.day), read: false }); } } else S.mails.unshift({ id: 'rec-' + r, from: 'kemal', subj: 'Kurtarma planı', body: 'Tablo toparlandı, teşekkürler. Böyle devam.\n\nKemal', at: dayLabel(S.day), read: false }); }
   here().forEach(p => { p.ot = null; });
   const f = failCheck(); if (f) { S.failed = f; S.app = 'end'; }
-  else if (!cur() && S.mi < G.missions.length && mday(mis(S.mi)) <= S.day) deliver();
+  else if (!cur() && S.mi < LAST() && mday(mis(S.mi)) <= S.day) deliver();
   toast(`${dayLabel(S.day)} başladı · 09:00`);
   save(); render();
 }

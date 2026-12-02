@@ -36,7 +36,7 @@ function vChat() {
 
 /* ---------- calendar ---------- */
 function vCal() {
-  const evs = G.missions.map((x, i) => ({ x: x.kind === 'event' ? null : x, i })).filter(o => o.x && (o.x.kind === 'meet' || o.x.kind === 'gate'));
+  const evs = G.missions.map((x, i) => ({ x: x.kind === 'event' ? null : x, i })).filter(o => o.i < LAST() && o.x && (o.x.kind === 'meet' || o.x.kind === 'gate'));
   return `<div class="pane"><h2>Takvim</h2><p class="sub">Müşteri toplantıları ve PMO faz kapısı incelemeleri.</p><div class="cal">${evs.map(({ x, i }) => {
     const st = i < S.mi ? '<span class="tag ok">Tamamlandı</span>' : i === S.mi ? `<button class="btn" data-act="open" data-i="${i}">${x.kind === 'meet' ? 'Katıl' : 'Aç'}</button>` : '<span class="tag">Planlandı</span>';
     const t = x.kind === 'meet' ? G.meetings[x.meet].title : x.title, who = x.kind === 'meet' ? G.meetings[x.meet].who.map(nm).join(', ') : 'Deniz Erol (PMO)';

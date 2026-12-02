@@ -6,7 +6,7 @@ let micOn = false;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
-  if (a === 'start') { const n = ($('#nm') || {}).value; newGame((n || '').trim().slice(0, 40)); return; }
+  if (a === 'start') { const n = ($('#nm') || {}).value, sc = (document.querySelector('input[name=scen]:checked') || {}).value, df = (document.querySelector('input[name=diff]:checked') || {}).value; newGame((n || '').trim().slice(0, 40), sc, df); return; }
   if (a === 'install' && !S) { try { desk.install.request(); } catch (x) {} return; }
   if (!S) return;
   if (a !== 'reset') S.resetAsk = false;
@@ -97,4 +97,5 @@ document.addEventListener('change', e => { if (S && e.target.matches && e.target
   } catch (e) {} }
   if (!S || !(S.app === 'meet' && S.meet)) render();
 })();
+if (S) setScen();
 render();

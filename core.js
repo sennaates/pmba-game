@@ -56,6 +56,10 @@ const saveCard = () => `<div class="card savec"><h3 style="font-size:17px;margin
 const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 400); };
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+const LAST = () => (S && S.limit) || G.missions.length;
+const DIFF = { kolay: { n: 'Kolay', sp: 1.15, cap: 4, neg: 0.8, bl: 0.6, ai: 'Müşteri karakterleri iş birliğine açık ve sabırlı; oyuncu konuya yaklaştığında bilgiyi verir.' }, normal: { n: 'Gerçekçi', sp: 1, cap: 3, neg: 1, bl: 1, ai: '' }, zor: { n: 'Zor', sp: 0.88, cap: 2, neg: 1.25, bl: 1.4, ai: 'Müşteri karakterleri sabırsız ve talepkâr; bilgiyi ancak çok net sorulduğunda verir, muğlak cevaplara itiraz eder ve süreyi sıkı tutar.' } };
+const DF = () => DIFF[(S && S.diff) || 'normal'];
+function setScen() { const sc = G.scenarios[(S && S.scen) || 'sdwan'] || G.scenarios.sdwan; G.missions = sc.missions; G.events = sc.events || []; if (S) S.limit = sc.limitId ? G.missions.findIndex(m => m.id === sc.limitId) + 1 : 0; return sc; }
 const mis = i => { const m = G.missions[i]; return m && m.kind === 'event' ? G.events[S.ev] : m; };
 const cur = () => S && S.dlv === S.mi ? mis(S.mi) : null;
 const idxOf = id => G.missions.findIndex(m => m.id === id);
@@ -65,11 +69,11 @@ const chips = e => `<div class="chips">${Object.entries(e || {}).map(([k, v]) =>
 function toast(t) { const box = $('#toast'); while (box.children.length >= 2) box.firstChild.remove(); const d = document.createElement('div'); d.textContent = t; box.appendChild(d); setTimeout(() => d.remove(), 4200); }
 const setFile = (key, n, score) => { S.files[key] = { n, score: Math.round(score), at: S.clock }; };
 
-function newGame(name) {
-  S = { name: name || 'Proje Yöneticisi', mi: 0, ev: Math.floor(Math.random() * G.events.length), v: { k: 70, z: 70, b: 70, m: 70, t: 70 },
+function newGame(name, scen, diff) {
+  S = { scen: scen || 'sdwan', diff: diff || 'normal', name: name || 'Proje Yöneticisi', mi: 0, ev: Math.floor(Math.random() * G.events.length), v: { k: 70, z: 70, b: 70, m: 70, t: 70 },
     mails: [], chats: {}, unread: {}, files: {}, dec: {}, meets: {}, docs: {}, drafts: {}, log: [], gates: {}, raci: {}, risk: null, riskFound: [],
     agenda: null, app: 'board', selMail: null, selChat: null, selDoc: null, meet: null, clock: '', tts: false, office: null, day: 0, boss: 70, dyn: {}, dlv: -1 };
-  ensureOffice(); deliver(); save(); render();
+  setScen(); ensureOffice(); deliver(); save(); render();
 }
 function deliver() {
   const m = mis(S.mi);
@@ -107,7 +111,7 @@ function complete(note) {
   S.log.unshift({ at: m.at, t: m.title, c: note || (S.dec[m.id] !== undefined && m.dec ? m.dec.o[S.dec[m.id]].t : '') });
   S.mi++;
   const f = failCheck(); if (f) { S.failed = f; S.app = 'end'; save(); render(); return; }
-  if (S.mi >= G.missions.length) S.app = 'end';
+  if (S.mi >= LAST()) S.app = 'end';
   else if (mday(mis(S.mi)) <= S.day) deliver();
   else toast(`Sıradaki görevin ${dayLabel(mday(mis(S.mi)))} gelecek. O zamana kadar ekibini yönet.`);
   save(); render();
@@ -124,7 +128,7 @@ function render() {
   const dot = { office: offN, mail: unreadMail, chat: unreadChat, meet: m && m.kind === 'meet' ? '!' : 0, docs: m && ['doc', 'agenda', 'raci', 'risk'].includes(m.kind) ? '!' : 0 };
   rail.innerHTML = APPS.map(([k, t]) => `<button data-act="app" data-k="${k}" class="${S.app === k ? 'on' : ''}" aria-label="${t}">${ico(k)}<span>${t}</span>${dot[k] ? `<span class="badge">${dot[k]}</span>` : ''}</button>`).join('');
   $('#mini').innerHTML = Object.keys(MS).map(k => `<div><span>${MS[k]}</span><s><i class="${S.v[k] < 45 ? 'low' : ''}" style="width:${S.v[k]}%"></i></s></div>`).join('') + `<div><span>Patron</span><s><i class="${S.boss < 45 ? 'low' : ''}" style="width:${S.boss}%"></i></s></div>`;
-  $('#clock').textContent = `${dayLabel(S.day)} · ${hhmm(S.min)}`; $('#eod').hidden = !!S.failed || S.mi >= G.missions.length;
+  $('#clock').textContent = `${dayLabel(S.day)} · ${hhmm(S.min)}`; $('#eod').hidden = !!S.failed || S.mi >= LAST(); $('#projname').textContent = setScen().proj;
   $('#phase').textContent = (S.failed ? 'Proje durduruldu' : m ? `Faz: ${G.phases[m.ph]}` : 'Proje kapandı') + (S.method ? ' · ' + METH[S.method] : '');
   const V = S.failed && !['report', 'mail', 'chat'].includes(S.app) ? vEnd : { board: vBoard, office: vOffice, plan: vPlan, mail: vMail, chat: vChat, cal: vCal, meet: vMeet, docs: vDocs, report: vReport, end: vEnd }[S.app] || vBoard;
   $('#view').innerHTML = V();
@@ -134,30 +138,29 @@ function render() {
 }
 
 function vWelcome() {
+  const sc = Object.values(G.scenarios);
   return `<div class="welcome"><h1>Ağyolu Teknoloji’ye hoş geldin</h1>
-  <p class="sub">Bugün ilk günün değil ama yeni bir projen var. Anadolu Lojistik’in 45 deposunu MPLS’ten SD-WAN’a taşıyacaksın. Proje yöneticisi ve iş analisti sensin.</p>
-  <div class="card"><h3 style="margin-bottom:10px">Nasıl oynanır?</h3>
-  <ul class="clean"><li><b>Görevler</b> panosu ne yapman gerektiğini gösterir. Görevler posta, sohbet ve takvim üzerinden gelir.</li>
-  <li><b>Toplantılar canlıdır:</b> müşteriye yazarak ya da konuşarak soru sorarsın, karakterler gerçek bir müşteri gibi cevap verir. Bazı bilgileri ancak doğru soruyu sorarsan öğrenirsin.</li>
-  <li><b>Dokümanları kendin yazarsın:</b> tutanak, başlatma belgesi, gereksinimler, durum raporu, CR. Her biri PMO standardına göre değerlendirilir ve müşteriden cevap gelir.</li>
-  <li><b>Faz kapıları:</b> PMO müdürün Deniz, her faz sonunda zorunlu dokümanları inceler.</li><li><b>Ekip ofisi:</b> Aynı anda üç proje yürütürsün. İş kalemleri senaryoyla gelir; önceliklendirme, atama, sprint ve fazla mesai kararları senindir. Mesai 09:00–18:00, her işin bir süresi var.</li><li><b>Planlama:</b> Gantt, TL bazında bütçe ve kazanılmış değer (CPI/SPI), sprint burndown ve kaynak yükü ekranları.</li></ul>
+  <p class="sub">Ağyolu Teknoloji’de proje yöneticisi ve iş analistisin. Bir senaryo ve zorluk seç, işe başla.</p>
+  <div class="card"><h3 style="margin-bottom:10px">Senaryo</h3><div class="scen">${sc.map((x, i) => `<label class="sopt"><input type="radio" name="scen" value="${x.id}" ${i === 0 ? 'checked' : ''}><span><b>${esc(x.title)}</b><small>${esc(x.len)}</small><span>${esc(x.desc)}</span></span></label>`).join('')}</div>
+  <h3 style="margin:18px 0 10px">Zorluk</h3><div class="diffs">${Object.entries(DIFF).map(([k, v]) => `<label class="dopt"><input type="radio" name="diff" value="${k}" ${k === 'normal' ? 'checked' : ''}><span>${esc(v.n)}</span></label>`).join('')}</div>
+  <p class="note" style="margin-top:8px">Kolay: ekip daha hızlı, müşteri daha anlayışlı. Zor: işler yavaş, engeller sık, müşteri ve patron daha sert.</p>
   <label for="nm" style="display:block;font-weight:600;margin:16px 0 6px">Toplantılarda sana nasıl hitap edilsin?</label>
   <input id="nm" placeholder="Adın" autocomplete="given-name">
   <div class="warn" id="capnote">${capsReady ? (sample ? 'Canlı toplantı ve yapay zekâ değerlendirmesi hazır. İlk toplantıda bir kez izin istenecek.' : 'Bu görünümde canlı toplantı açılamıyor; toplantılar senaryo modunda, dokümanlar öz değerlendirmeyle oynanır.') : 'Toplantı odası hazırlanıyor…'}</div>
   <div class="row"><button class="btn" data-act="start">İşe başla</button>${deskState === 'available' ? '<button class="ghost" data-act="install">Masaüstü uygulaması olarak yükle</button>' : ''}</div>
   <p class="note">${cdb ? 'Hesabında kayıtlı bir oyun varsa otomatik yüklenir.' : capsReady ? 'İlerlemen bu tarayıcıda saklanır.' : 'Kayıtlı oyun aranıyor…'}</p></div>
-  <p class="note">Şirketler, kişiler ve rakamlar kurgusaldır.</p></div>`;
+  <p class="note">Şirketler, kişiler ve rakamlar kurgusaldır. Ayrıntılı anlatım için kullanıcı kılavuzuna bakabilirsin.</p></div>`;
 }
 
 function vBoard() {
   const m = cur(), ph = m ? m.ph : 6;
   const done = []; for (let i = S.mi - 1; i >= 0; i--) done.push(i);
-  const left = G.missions.length - S.mi - 1;
+  const left = LAST() - S.mi - 1;
   return `<div class="pane">${guideHTML()}<h2>Görevlerim</h2><p class="sub">${m ? 'Şu anki görevine tıkla, ilgili uygulama açılır.' : 'Tüm görevler tamamlandı.'}</p>
   <div class="phases">${G.phases.map((p, i) => `<span class="${i < ph ? 'done' : i === ph ? 'on' : ''}">${i + 1}. ${p}</span>`).join('')}</div>
   <div class="cols">
    <div class="col"><h3>Yapılacak <span>${Math.max(0, left)}</span></h3>${left > 0 ? `<div class="tk"><small>Sırada</small><b>${left} görev daha atanacak</b><small>Yeni görevler posta ve sohbetle gelecek.</small></div>` : ''}</div>
-   <div class="col"><h3>Devam ediyor <span>${m ? 1 : 0}</span></h3>${m ? `<button class="tk now" data-act="open" data-i="${S.mi}"><small>${esc(m.at)} · ${kindName(m.kind)}</small><b>${esc(m.title)}</b><span class="tag ${S.day > due(m) ? 'part' : 'cur'}">${S.day > due(m) ? `${S.day - due(m)} gün gecikti · Aç` : S.day === due(m) ? 'Bugün bitmeli · Aç' : 'Yarına kadar · Aç'}</span></button>` : S.mi < G.missions.length ? `<div class="tk"><small>Sıradaki görev</small><b>${esc(dayLabel(mday(mis(S.mi))))} gelecek</b><small>O zamana kadar ekip ofisini yönet ve günü bitir.</small><button class="btn sm" data-act="endday">Günü bitir</button></div>` : `<button class="tk" data-act="app" data-k="end"><b>Performans değerlendirmeni gör</b></button>`}</div>
+   <div class="col"><h3>Devam ediyor <span>${m ? 1 : 0}</span></h3>${m ? `<button class="tk now" data-act="open" data-i="${S.mi}"><small>${esc(m.at)} · ${kindName(m.kind)}</small><b>${esc(m.title)}</b><span class="tag ${S.day > due(m) ? 'part' : 'cur'}">${S.day > due(m) ? `${S.day - due(m)} gün gecikti · Aç` : S.day === due(m) ? 'Bugün bitmeli · Aç' : 'Yarına kadar · Aç'}</span></button>` : S.mi < LAST() ? `<div class="tk"><small>Sıradaki görev</small><b>${esc(dayLabel(mday(mis(S.mi))))} gelecek</b><small>O zamana kadar ekip ofisini yönet ve günü bitir.</small><button class="btn sm" data-act="endday">Günü bitir</button></div>` : `<button class="tk" data-act="app" data-k="end"><b>Performans değerlendirmeni gör</b></button>`}</div>
    <div class="col"><h3>Tamamlandı <span>${done.length}</span></h3>${done.map(i => { const x = mis(i); return `<button class="tk" data-act="open" data-i="${i}"><small>${esc(x.at)} · ${kindName(x.kind)}</small><b>${esc(x.title)}</b></button>`; }).join('')}</div>
   </div></div>`;
 }
@@ -195,7 +198,7 @@ function choose(id, j) {
   const d = decOf(id), o = d.o[j];
   S.dec[id] = j; S.decFx = S.decFx || {}; S.riskBonus = S.riskBonus || {}; S.methNote = S.methNote || {};
   if (d.method) { S.method = d.method[j]; if (S.office) convertItems(); }
-  const e = {}; for (const k in o.e) e[k] = o.e[k] + (Math.floor(Math.random() * 5) - 2);
+  const e = {}; for (const k in o.e) { const v = o.e[k] + (Math.floor(Math.random() * 5) - 2); e[k] = v < 0 ? Math.round(v * DF().neg) : v; }
   const mn = methodMod(id, o, e); if (mn) S.methNote[id] = mn;
   const fx = apply(e);
   if (dy) { const D = S.dyn[id]; if (o.h && D.p) S.office.health[D.p] = clamp(S.office.health[D.p] + o.h); if (o.boss) S.boss = clamp(S.boss + o.boss); if (o.act) doAct(o.act, D); if (o.h) fx.h = o.h; if (o.boss) fx.boss = o.boss; S.decFx[id] = fx; save(); render(); return; }

@@ -212,6 +212,9 @@ th{background:var(--soft);font-weight:600}
 .invs{display:flex;flex-wrap:wrap;gap:8px}.inv{display:flex;gap:6px;align-items:center;padding:6px 10px;border-radius:8px;background:#0b1726;border:1px solid #2c4a6e;font-size:14px;cursor:pointer}.inv small{color:#9fb2c8}
 .obk .dn select{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:4px 8px}
 @media(max-width:600px){.stack td{text-align:start!important}}
+.scen{display:grid;gap:8px}.sopt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);cursor:pointer;background:var(--card)}.sopt:has(input:checked){border-color:var(--or)}.sopt input{margin-top:4px;width:18px;height:18px;flex:none}.sopt>span{display:grid;gap:2px}.sopt small{color:var(--mut);font-size:13px}.sopt span span{font-size:14px;color:var(--mut)}
+.welcome .sopt input,.welcome .dopt input{width:18px;height:18px;min-height:0;padding:0;flex:none;accent-color:var(--or)}
+.diffs{display:flex;flex-wrap:wrap;gap:8px}.dopt{display:flex;gap:8px;align-items:center;padding:8px 14px;border-radius:20px;border:1.5px solid var(--line);cursor:pointer;min-height:44px}.dopt:has(input:checked){border-color:var(--or);background:light-dark(#fff4ea,#2a1d10)}
 /* meeting */
 .call{background:#0b1726;color:#e8f0f8;min-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .ch{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid #22385a}
@@ -283,7 +286,7 @@ th{background:var(--soft);font-weight:600}
 <div id="app">
  <header class="tb">
   <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10223a" stroke-width="2.4" stroke-linecap="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.3 11l9.4-5M7.3 13l9.4 5"/></svg></i>Ağyolu</div>
-  <div class="proj"><b>Anadolu Lojistik · SD-WAN</b><span id="phase">Ofise hoş geldin</span></div>
+  <div class="proj"><b id="projname">Anadolu Lojistik · SD-WAN</b><span id="phase">Ofise hoş geldin</span></div>
   <div class="sp"></div>
   <div class="mini" id="mini"></div>
   <button class="btn tbb" id="eod" data-act="endday" hidden>Günü bitir</button>

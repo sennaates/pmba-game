@@ -2,7 +2,7 @@
 "use strict";
 /* ---------- docs ---------- */
 function vDocs() {
-  const tasks = []; for (let i = 0; i <= Math.min(S.mi, G.missions.length - 1); i++) { const x = mis(i); if (['doc', 'agenda', 'raci', 'risk'].includes(x.kind)) tasks.push(x); }
+  const tasks = []; for (let i = 0; i <= Math.min(S.mi, LAST() - 1); i++) { const x = mis(i); if (['doc', 'agenda', 'raci', 'risk'].includes(x.kind)) tasks.push(x); }
   const sel = S.selDoc || (tasks.length ? tasks[tasks.length - 1].id : 'ref:pmo');
   const st = x => { const k = docKeyOf(x); const f = S.files[k]; return isCur(x.id) ? '<span class="tag cur">Yapılacak</span>' : f ? `<span class="tag ${f.score >= 70 ? 'ok' : 'part'}">${f.score}</span>` : '<span class="tag ok">Tamam</span>'; };
   const list = `<div class="dlist"><h3>Görevlerim</h3>${tasks.map(x => `<button class="${sel === x.id ? 'sel' : ''}" data-act="doc" data-id="${x.id}"><span>${esc(x.title)}</span>${st(x)}</button>`).join('') || '<p class="note">Henüz doküman görevi yok.</p>'}
@@ -212,7 +212,7 @@ function vEnd() {
   if (O.bench > 1200000) R.push(`Ekip boşta beklerken ${kTL(O.bench)} maliyet oluştu.`);
   const fired = O.team.filter(p => p.gone).map(p => nm(p.id));
   if (fired.length) R.push(`Ekipten ayrılanlar: ${fired.join(', ')}.`);
-  const [h, msg] = failed ? ['Proje başarısız', 'Proje hedeflerine ulaşamadı. Aşağıdaki post-mortem, nerede kırıldığını gösteriyor.'] : total >= 78 ? ['Beklentilerin üzerinde', 'Üç projeyi de ayakta tuttun. Müşteri referans olmayı kabul etti, Kemal Bey seni bir sonraki büyük projeye önermeyi düşünüyor.'] : ['Beklentileri karşılıyor', 'Projeler teslim edildi. Bazı kararlar zaman ve güven kaybettirdi ama toparladın.'];
+  const [h, msg] = S.limit && !S.failed ? [total >= 60 ? 'Kickoff haftası tamamlandı' : 'Kickoff haftası zorlu geçti', 'Projenin ilk haftasını bitirdin. Tam senaryoda bu proje 12 hafta sürer; aynı kararlarla devam etmek istersen yeni oyunda “SD-WAN dönüşümü”nü seç.'] : failed ? ['Proje başarısız', 'Proje hedeflerine ulaşamadı. Aşağıdaki post-mortem, nerede kırıldığını gösteriyor.'] : total >= 78 ? ['Beklentilerin üzerinde', 'Üç projeyi de ayakta tuttun. Müşteri referans olmayı kabul etti, Kemal Bey seni bir sonraki büyük projeye önermeyi düşünüyor.'] : ['Beklentileri karşılıyor', 'Projeler teslim edildi. Bazı kararlar zaman ve güven kaybettirdi ama toparladın.'];
   const tips = [...Object.values(S.meets).flatMap(x => x.improve || []), ...Object.values(S.docs).flatMap(x => (x.missing || []).slice(0, 1))].slice(0, 6);
   const decs = G.missions.map((_, i) => mis(i)).filter(x => x && x.dec && S.dec[x.id] !== undefined && !x.dec.method && !x.dec.o[S.dec[x.id]].best);
   return `<div class="pane"><div class="card res" style="max-width:920px"><p class="note">${failed ? 'Proje post-mortem raporu' : 'Yıl sonu performans değerlendirmesi'} · Deniz Erol, PMO Müdürü</p><div class="big" style="${failed ? 'color:var(--down)' : ''}">${total}</div><h2 style="margin:8px 0">${h}</h2><p>${msg}</p>
