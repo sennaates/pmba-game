@@ -16,8 +16,42 @@ const ico = (k, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" 
 const av = (k, s = 40) => { const c = (G.chars[k] || {}).c || '#888'; return `<svg class="av" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="${c}" opacity=".22"/><path d="M12 60c2-13 10-19 20-19s18 6 20 19z" fill="${c}"/><circle cx="32" cy="26" r="11" fill="#f0c7a2"/><path d="M21 25c0-8 5-12 11-12s11 4 11 12c-3-4-7-5-11-5s-8 1-11 5z" fill="#3b2a22"/></svg>`; };
 const nm = k => k === 'me' ? (S && S.name) || 'Sen' : (G.chars[k] || {}).n || k;
 
-let S = null, sample = null, tts = null, dict = null, capsReady = false, busy = false, evalBusy = false, saveT = 0;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+let S = null, sample = null, tts = null, dict = null, cdb = null, uid = null, desk = null, dl = null, cloud = { state: '', at: 0, busy: false, again: false, t: 0 }, deskState = '', capsReady = false, busy = false, evalBusy = false, saveT = 0;
+const save = () => { if (!S) return; S.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} cloudSoon(); };
+function packState() { let j = JSON.stringify(S); if (j.length > 240000) { const c = JSON.parse(j); Object.values(c.meets || {}).forEach(m => { if (m.tr) m.tr = m.tr.slice(-30); }); if (c.office) c.office.feed = c.office.feed.slice(0, 15); c.mails = (c.mails || []).slice(0, 40); j = JSON.stringify(c); } return j; }
+function cloudSoon() { if (!cdb || !uid) return; clearTimeout(cloud.t); cloud.t = setTimeout(cloudPush, 2500); }
+async function cloudPush() {
+  if (!cdb || !uid || !S) return;
+  if (cloud.busy) { cloud.again = true; return; }
+  cloud.busy = true;
+  try { await cdb.doc('data/users/' + uid + '/save').set({ state: packState(), savedAt: S.savedAt, day: S.day, name: S.name }); cloud.state = 'ok'; cloud.at = Date.now(); }
+  catch (e) { cloud.state = e && e.code === 'quota_exceeded' ? 'full' : 'err'; if (e && (e.code === 'invalid_argument' || e.code === 'not_granted' || e.code === 'revoked')) cdb = null; }
+  cloud.busy = false; const ind = document.getElementById('savei'); if (ind) ind.textContent = saveText();
+  if (cloud.again) { cloud.again = false; cloudPush(); }
+}
+async function cloudLoad() {
+  try {
+    const snap = await cdb.doc('data/users/' + uid + '/save').get();
+    if (!snap.exists) { if (S) cloudPush(); return; }
+    const d = snap.data(); const remote = JSON.parse(d.state);
+    if (remote && remote.v && (!S || (remote.savedAt || 0) > (S.savedAt || 0))) { const inCall = S && S.app === 'meet' && S.meet; S = remote; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (!inCall) render(); toast('Kayıtlı oyunun yüklendi: ' + dayLabel(S.day || 0)); }
+    else if (S && (S.savedAt || 0) > (remote.savedAt || 0)) cloudPush();
+    cloud.state = 'ok'; cloud.at = Date.now();
+  } catch (e) { cloud.state = 'err'; }
+}
+const saveText = () => !cdb ? 'Bu tarayıcıya kaydediliyor' : cloud.state === 'ok' ? `Hesabına kaydedildi · ${new Date(cloud.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : cloud.state === 'full' ? 'Bulut kaydı dolu, kaydı dosyaya indir' : cloud.state === 'err' ? 'Bulut kaydı şu an yapılamadı, tarayıcıda saklanıyor' : 'Hesabına kaydediliyor…';
+async function exportSave() {
+  const data = JSON.stringify(S, null, 1), fn = `proje-masasi-kayit-${(S.day || 0) + 1}-gun.json`;
+  if (dl) { try { await dl.save({ filename: fn, data }); toast('Kayıt dosyası indirildi.'); return; } catch (e) { if (e && e.code && !/cancel|declin/i.test(e.code)) toast('İndirme yapılamadı, panoya kopyalıyorum.'); else return; } }
+  try { await navigator.clipboard.writeText(data); toast('Kayıt panoya kopyalandı. Bir .json dosyasına yapıştırıp sakla.'); } catch (e) { toast('Kayıt dışa aktarılamadı.'); }
+}
+function importSave(text) {
+  try { const o = JSON.parse(text); if (!o || !o.v || typeof o.mi !== 'number') throw 0; S = o; S.savedAt = Date.now(); save(); render(); toast('Kayıt yüklendi: ' + dayLabel(S.day || 0)); }
+  catch (e) { toast('Bu dosya geçerli bir Proje Masası kaydı değil.'); }
+}
+const saveCard = () => `<div class="card savec"><h3 style="font-size:17px;margin-bottom:6px">Kayıt</h3><p class="note" id="savei" style="margin:0 0 10px">${esc(saveText())}</p>
+  <div class="row" style="margin:0"><button class="ghost" data-act="export">Kaydı dosyaya indir</button><label class="ghost filel">Kayıt dosyası yükle<input type="file" accept=".json,application/json" id="impf" hidden></label>${deskState === 'available' ? '<button class="btn" data-act="install">Masaüstü uygulaması olarak yükle</button>' : deskState === 'installed' ? '<button class="ghost" data-act="openapp">Masaüstü uygulamasını aç</button>' : ''}</div>
+  <p class="note" style="margin:10px 0 0">İlerlemen her işlemde otomatik kaydedilir. Hesabınla girdiğin her cihazda kaldığın yerden devam edersin; dosya yedeği istediğin zaman geri yüklenebilir.</p></div>`;
 const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 400); };
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
@@ -106,8 +140,9 @@ function vWelcome() {
   <label for="nm" style="display:block;font-weight:600;margin:16px 0 6px">Toplantılarda sana nasıl hitap edilsin?</label>
   <input id="nm" placeholder="Adın" autocomplete="given-name">
   <div class="warn" id="capnote">${capsReady ? (sample ? 'Canlı toplantı ve yapay zekâ değerlendirmesi hazır. İlk toplantıda bir kez izin istenecek.' : 'Bu görünümde canlı toplantı açılamıyor; toplantılar senaryo modunda, dokümanlar öz değerlendirmeyle oynanır.') : 'Toplantı odası hazırlanıyor…'}</div>
-  <div class="row"><button class="btn" data-act="start">İşe başla</button></div></div>
-  <p class="note">Şirketler, kişiler ve rakamlar kurgusaldır. İlerlemen bu tarayıcıda saklanır.</p></div>`;
+  <div class="row"><button class="btn" data-act="start">İşe başla</button><label class="ghost filel">Kayıt dosyası yükle<input type="file" accept=".json,application/json" id="impf" hidden></label>${deskState === 'available' ? '<button class="ghost" data-act="install">Masaüstü uygulaması olarak yükle</button>' : ''}</div>
+  <p class="note">${cdb ? 'Hesabında kayıtlı bir oyun varsa otomatik yüklenir.' : capsReady ? 'İlerlemen bu tarayıcıda saklanır; istersen kayıt dosyası da indirebilirsin.' : 'Kayıtlı oyun aranıyor…'}</p></div>
+  <p class="note">Şirketler, kişiler ve rakamlar kurgusaldır.</p></div>`;
 }
 
 function vBoard() {
@@ -554,6 +589,7 @@ function vReport() {
    <h3 style="margin:18px 0 8px">Faz kapıları</h3><ul class="log">${Object.entries(S.gates).map(([k, v]) => `<li><b>Kapı ${k}</b> · ${esc(v.res)}</li>`).join('') || '<li class="note">Henüz yok.</li>'}</ul></div>
   <div class="card"><h3 style="margin-bottom:8px">Proje dosyası</h3><ul class="log">${files.map(([k, f]) => `<li style="display:flex;justify-content:space-between;gap:8px"><span>${esc(f.n)}</span><span class="tag ${f.score >= 70 ? 'ok' : 'part'}">${f.score}</span></li>`).join('') || '<li class="note">Henüz doküman yok.</li>'}</ul>
    <h3 style="margin:18px 0 8px">Karar günlüğü</h3><ul class="log">${S.log.map(l => `<li><small>${esc(l.at)}</small><br><b>${esc(l.t)}</b>${l.c ? ' — ' + esc(l.c) : ''}</li>`).join('') || '<li class="note">Henüz yok.</li>'}</ul></div></div>
+  ${saveCard()}
   <div class="row"><button class="ghost" data-act="reset">${S.resetAsk ? 'Emin misin? Tüm ilerleme silinir — tekrar tıkla' : 'Oyunu baştan başlat'}</button></div></div>`;
 }
 function vEnd() {
@@ -584,7 +620,7 @@ function vEnd() {
   <div class="grid2"><div><h3 style="font-size:16px;margin:12px 0 4px">Puan dağılımı</h3><ul class="clean"><li>Metodoloji: ${S.method ? METH[S.method] : '—'}</li><li>Proje sağlığı: ${Math.round(avgV)}</li><li>Toplantılar: ${Math.round(avg(ms))}</li><li>Dokümantasyon: ${Math.round(avg(ds))}</li><li>Portföy: ${Math.round(pf)} (${G.projects.map(p => `${esc(p.s)} ${O.health[p.id]}`).join(', ')})</li><li>Patron memnuniyeti: ${S.boss}</li><li>Faz kapıları: ${Object.values(S.gates).map(g => g.res).join(', ') || '—'}</li>${agile() ? `<li>Yapılan daily: ${O.dailies}</li>` : ''}</ul></div>
   <div><h3 style="font-size:16px;margin:12px 0 4px">Gelişim önerileri</h3><ul class="clean">${tips.map(t => `<li>${esc(t)}</li>`).join('') || '<li>—</li>'}</ul></div></div>
   ${decs.length ? `<h3 style="font-size:16px;margin:12px 0 4px">Geriye dönüp bakınca</h3><p class="note">Bu kararlarda başka bir yol, sonucu farklılaştırabilirdi.</p><ul class="clean">${decs.map(x => `<li><b>${esc(x.title)}:</b> ${esc(x.dec.tip)}</li>`).join('')}</ul>` : ''}
-  <div class="row"><button class="btn" data-act="restart">Yeniden oyna</button><button class="ghost" data-act="app" data-k="report">Proje raporu</button></div></div></div>`;
+  <div class="row"><button class="btn" data-act="restart">Yeniden oyna</button><button class="ghost" data-act="app" data-k="report">Proje raporu</button><button class="ghost" data-act="export">Bu oyunu dosyaya kaydet</button></div></div></div>`;
 }
 
 
@@ -798,12 +834,14 @@ function vOffice() {
   <details class="card" style="margin-top:16px"><summary><b>Ofis kuralları</b></summary><ul class="clean"><li>Takvim iş günü bazında ilerler. “Günü bitir” dediğinde ekip bir gün çalışır.</li><li>Bir kişi günde yaklaşık 1 kişi-gün efor üretir. İki işte hız bölünür ve enerji hızlı düşer; enerjisi 30’un altındaki kişi yarı hızda çalışır, boştaki kişi dinlenir.</li><li>Uzmanlık dışı iş yarı hızdadır. Junior’lar düşük verimle başlar; aynı rolden bir mentor atarsan hızla öğrenir ama mentorun kendi hızı düşer.</li><li>Engel çıkan iş ilerlemez; günde iki engel çözebilirsin. Agile’da engeller ancak daily’de ya da iki gün sonra görünür.</li><li>Son tarihi geçen iş her gün proje sağlığını düşürür ve müşteri şikâyet eder.</li><li>Kemal Bey her hafta tabloya bakar. Memnuniyeti düşerse ekipten birini çıkarabilir; çok düşerse seni projeden alır.</li></ul></details></div>`;
 }
 
+function wipe() { try { localStorage.removeItem(KEY); } catch (x) {} if (cdb && uid) cdb.doc('data/users/' + uid + '/save').delete().catch(() => {}); S = null; render(); }
 /* ---------- events ---------- */
 let micOn = false;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
   if (a === 'start') { const n = ($('#nm') || {}).value; newGame((n || '').trim().slice(0, 40)); return; }
+  if (a === 'install' && !S) { try { desk.install.request(); } catch (x) {} return; }
   if (!S) return;
   if (a !== 'reset') S.resetAsk = false;
   if (a === 'app') { S.app = b.dataset.k; if (S.app === 'mail' && S.selMail) markRead(S.selMail); save(); render(); }
@@ -840,8 +878,11 @@ document.addEventListener('click', e => {
   else if (a === 'endcall') { if (busy) return; S.meet.ending = true; save(); try { tts && tts.stop(); } catch (x) {} const f = $('#sayf'); if (f) f.style.display = 'none'; b.disabled = true; evalMeeting(); }
   else if (a === 'tts') { S.tts = !S.tts; if (!S.tts) try { tts.stop(); } catch (x) {} b.textContent = S.tts ? 'Ses açık' : 'Ses kapalı'; save(); }
   else if (a === 'mic') { if (micOn) { dict.stop().catch(() => {}); } else { dict.start().catch(err => { if (err && err.code === 'not_granted') { dict = null; b.remove(); } }); } }
-  else if (a === 'reset') { if (S.resetAsk) { try { localStorage.removeItem(KEY); } catch (x) {} S = null; render(); } else { S.resetAsk = true; render(); } }
-  else if (a === 'restart') { try { localStorage.removeItem(KEY); } catch (x) {} S = null; render(); }
+  else if (a === 'export') exportSave();
+  else if (a === 'install') { try { desk.install.request(); } catch (x) {} }
+  else if (a === 'openapp') { try { desk.install.open && desk.install.open(); } catch (x) {} }
+  else if (a === 'reset') { if (S.resetAsk) { wipe(); } else { S.resetAsk = true; render(); } }
+  else if (a === 'restart') wipe();
 });
 document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('.tcard'); if (c) { e.dataTransfer.setData('text/plain', c.dataset.t); e.dataTransfer.effectAllowed = 'move'; } });
 document.addEventListener('dragover', e => { const d = e.target.closest && e.target.closest('.desk'); if (d) { e.preventDefault(); d.classList.add('hov'); } });
@@ -853,14 +894,19 @@ document.addEventListener('input', e => {
   if (t.id === 'draft') { const m = cur(); if (m && m.kind === 'doc') { S.drafts[m.doc] = t.value; saveSoon(); } }
   if (t.dataset.rk !== undefined) { const r = S.risk[+t.dataset.rk], f = t.dataset.f; r[f] = (f === 'o' || f === 'e') ? +t.value : t.value; const c = document.getElementById('sc' + t.dataset.rk); if (c) { const s = r.o * r.e; c.textContent = s; c.classList.toggle('hi', s >= 12); } saveSoon(); }
 });
-document.addEventListener('change', e => { if (S && e.target.dataset.rk !== undefined) e.target.dispatchEvent(new Event('input', { bubbles: true })); if (S && e.target.id === 'ttsOn') { S.tts = e.target.checked; saveSoon(); } if (S && e.target.dataset.mentor) { const p = mem(e.target.dataset.mentor); p.mentor = e.target.value || null; if (p.mentor) feed(`${nm(p.mentor)}, ${nm(p.id)}’e mentorluk yapıyor.`); save(); render(); } });
+document.addEventListener('change', e => { if (e.target.id === 'impf' && e.target.files && e.target.files[0]) { e.target.files[0].text().then(importSave); e.target.value = ''; return; } if (S && e.target.dataset.rk !== undefined) e.target.dispatchEvent(new Event('input', { bubbles: true })); if (S && e.target.id === 'ttsOn') { S.tts = e.target.checked; saveSoon(); } if (S && e.target.dataset.mentor) { const p = mem(e.target.dataset.mentor); p.mentor = e.target.value || null; if (p.mentor) feed(`${nm(p.mentor)}, ${nm(p.id)}’e mentorluk yapıyor.`); save(); render(); } });
 
 /* ---------- capabilities ---------- */
 (async () => {
   const CL = window.claude;
   const use = async n => { try { return CL && CL.use ? await CL.use(n) : null; } catch (e) { return null; } };
-  [sample, tts, dict] = await Promise.all([use('sample'), use('tts'), use('dictation')]);
+  let usr;
+  [sample, tts, dict, cdb, usr, desk, dl] = await Promise.all([use('sample'), use('tts'), use('dictation'), use('db'), use('user'), use('desktop'), use('downloads')]);
+  try { uid = usr ? await usr.id() : null; } catch (e) { uid = null; }
+  if (!uid) cdb = null;
+  try { if (desk && desk.install) deskState = await desk.install.state(); } catch (e) { deskState = ''; }
   capsReady = true;
+  if (cdb) await cloudLoad();
   if (tts) { try { tts.onLine(({ id }) => { document.querySelectorAll('.tile.talk').forEach(x => x.classList.remove('talk')); if (id) talk(id, true); }); tts.onState(({ state }) => { if (state === 'idle') document.querySelectorAll('.tile.talk').forEach(x => x.classList.remove('talk')); }); } catch (e) {} }
   if (dict) { try {
     dict.onFinal(({ text }) => { const m = $('#msg'); if (m && text) { m.value = (m.value ? m.value.trimEnd() + ' ' : '') + text; m.placeholder = 'Mesajını yaz… (Enter gönderir)'; } });
