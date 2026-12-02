@@ -125,7 +125,7 @@ function complete(note) {
   save(); render();
   $('#view').scrollTop = 0;
 }
-const fileName = k => ({ stories: 'Kullanıcı hikâyeleri', proc: 'Süreç modeli (hedef süreç)', trace: 'İzlenebilirlik matrisi', charter: 'Proje Başlatma Belgesi', minutes: 'Kickoff tutanağı', raci: 'RACI matrisi', reqs: 'Gereksinim dokümanı', risk: 'Risk kaydı', wbs: 'İş kırılımı ve dalga planı', cr: 'Değişiklik talebi (CR)', lessons: 'Öğrenilen dersler raporu', uat: 'UAT senaryoları ve kabul tutanağı', status: 'Haftalık durum raporu', paydas: 'Paydaş kaydı', plan: 'Proje planı (iş kırılımı)' }[k] || k);
+const fileName = k => ({ nacMin: 'POC açılış tutanağı', nacReq: 'POC gereksinim dokümanı', nacDesign: 'Kimlik doğrulama tasarım kararı', nacMode: 'Geçiş modu kararı', stories: 'Kullanıcı hikâyeleri', proc: 'Süreç modeli (hedef süreç)', trace: 'İzlenebilirlik matrisi', charter: 'Proje Başlatma Belgesi', minutes: 'Kickoff tutanağı', raci: 'RACI matrisi', reqs: 'Gereksinim dokümanı', risk: 'Risk kaydı', wbs: 'İş kırılımı ve dalga planı', cr: 'Değişiklik talebi (CR)', lessons: 'Öğrenilen dersler raporu', uat: 'UAT senaryoları ve kabul tutanağı', status: 'Haftalık durum raporu', paydas: 'Paydaş kaydı', plan: 'Proje planı (iş kırılımı)' }[k] || k);
 
 /* ---------- rendering ---------- */
 function render() {

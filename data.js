@@ -16,6 +16,7 @@ const chars = {
   deren:  { n: 'Deren Aksoy', r: 'Pazarlama Uzmanı', c: '#d9a21b' },
   ozan:   { n: 'Ozan Çelik', r: 'Çözüm Mimarı (Presales)', c: '#5a9e4b' },
   kemal:  { n: 'Kemal Ağyolu', r: 'Genel Müdür · Patronun', c: '#3d4b5c', v: 'rounded' },
+  hasan:  { n: 'Hasan Öz', r: 'Biyomedikal Mühendislik Şefi · Şehir Hastanesi', c: '#2e8b57', v: 'buttery' },
   mert:   { n: 'Mert Kaya', r: 'Satış Müdürü · NetPro Dağıtım', c: '#b5651d', v: 'glassy' },
   leyla:  { n: 'Dr. Leyla Şen', r: 'BT Müdürü · Şehir Hastanesi', c: '#9b59b6' },
   tarik:  { n: 'Tarık Aydemir', r: 'Bilgi İşlem Müdürü · Belediye', c: '#7f8c8d' },
@@ -71,6 +72,13 @@ const blockers = { net: ['Sahada erişim izni gelmedi', 'Lisans anahtarı beklen
 const phases = ['Başlatma', 'Analiz', 'Planlama', 'Yürütme', 'İzleme ve kontrol', 'Kapanış'];
 
 const refs = {
+  nacbrief: { title: 'POC özeti (SH-NAC-POC-001 v1.0)', body: `Müşteri: Şehir Hastanesi (1.100 yatak, 4 blok)
+Talep: Ağa bağlanan her cihazın kimliğinin doğrulanması ve yetkisiz cihazların ayrı ağa alınması (NAC)
+Kapsam: 6 haftalık POC; A Blok (acil ve yoğun bakım) ve idari bina. POC başarılı olursa tüm hastane için teklif verilecek.
+POC bütçesi: 350 bin TL (lisans ve kurulum)
+Karar verici: Dr. Leyla Şen (BT Müdürü). Klinik tarafın onayı Biyomedikal Mühendislik’ten alınır.
+Kapsam dışı: Wi-Fi altyapı yenilemesi, tıbbi cihazların yazılım güncellemeleri
+Not: Hastanede değişiklikler klinik risk değerlendirmesi olmadan yapılamaz.` },
   teklif: { title: 'Teklif özeti (AL-SDWAN-TKL-001 v1.0)', body:
 `Müşteri: Anadolu Lojistik A.Ş.
 Proje: MPLS’ten SD-WAN’a geçiş
@@ -172,6 +180,40 @@ Açık konular ve riskler:
 10. Onay:
 `,
     criteria: ['Doküman kontrol başlığı', 'Hedefler ölçülebilir (ör. %30 hat maliyeti tasarrufu)', 'Kapsam dahil/hariç açık ve teklifle tutarlı', 'Kilometre taşları gerçekçi; 3 ay beklentisi ile 5 aylık teklif arasındaki fark yönetilmiş', 'Bütçe, kısıtlar (bakım penceresi, MPLS sözleşme bitişi vb.) ve riskler yazılmış', 'Karar yetkileri ve onay alanı var'] },
+  nacMin: { key: 'nacMin', name: 'POC açılış toplantısı tutanağı', meet: 'nacKick', reviewer: 'leyla',
+    template: ctrl('SH-TTN-001', 'POC Açılış Toplantısı Tutanağı') +
+`
+Toplantı: POC açılışı · 1. hafta Pazartesi 14:00 · Online
+
+Katılımcılar:
+
+Konuşulanlar ve alınan kararlar:
+
+POC başarı kriterleri:
+
+Aksiyonlar (ne / kim / ne zaman):
+
+Açık konular ve riskler:
+`,
+    criteria: ['Doküman kontrol başlığı doldurulmuş', 'Katılımcılar ve roller doğru', 'Kararlar toplantıda konuşulanlarla tutarlı', 'POC başarı kriterleri ölçülebilir yazılmış', 'Aksiyonlar ne/kim/ne zaman formatında', 'Klinik risk ve onay süreci açık konu olarak kayda alınmış'] },
+  nacReq: { key: 'nacReq', name: 'NAC POC gereksinim dokümanı', meet: 'nacReq', reviewer: 'leyla',
+    template: ctrl('SH-GRK-001', 'NAC POC Gereksinimleri') +
+`
+1. Amaç ve POC başarı kriterleri:
+
+2. Cihaz envanteri ve sınıfları (kullanıcı cihazı / tıbbi cihaz / IoT / misafir):
+
+3. Fonksiyonel gereksinimler (ID · tanım · öncelik · kabul kriteri)
+FR-01
+
+4. Fonksiyonel olmayan gereksinimler (ID · tanım · ölçüt)
+NFR-01
+
+5. Klinik güvenlik kısıtları ve istisnalar:
+
+6. Kapsam dışı ve açık sorular:
+`,
+    criteria: ['Doküman kontrol başlığı', 'Cihaz sınıfları ayrı ayrı ele alınmış', 'Tıbbi cihazlar için ajan gerektirmeyen yöntem (profilleme/MAB) ve istisna süreci', 'Kritik cihazlar (yaşam destek, görüntüleme) için kesinti kısıtı ölçülebilir yazılmış', 'Kademeli geçiş: önce izleme modu, sonra uygulama', 'KVKK ve log saklama gereksinimi', 'Görüşmede ortaya çıkan bilgiler eksiksiz yansıtılmış'] },
   stories: { key: 'stories', name: 'Kullanıcı hikâyeleri ve kabul kriterleri', meet: 'req', reviewer: 'elif',
     template: ctrl('KH-001', 'Kullanıcı Hikâyeleri') +
 `
@@ -322,6 +364,44 @@ const meetings = {
       o: [{ t: '“Sıfır kesinti” diye yaz.', e: { k: -8, b: -8 }, f: 'Test edilemeyen bir gereksinim yazdın.' },
           { t: 'Sor: “Hangi uygulama, kaç saniyelik kesinti işi durdurur, en yoğun saatler hangileri?”', e: { k: 12, m: 6 }, f: 'WMS oturumu 2 saniyede düşüyormuş, yoğun saatler 06:00–10:00. Artık ölçülebilir bir NFR’ın var.', best: 1 },
           { t: '“Bunu Elif Hanım’la konuşun” de.', e: { m: -8, k: -5 }, f: 'Asıl iş riskini bilen kişiyi geri çevirdin.' }] }
+  },
+  nacKick: { key: 'nacKick', title: 'POC açılışı · Şehir Hastanesi NAC', host: 'leyla', who: ['leyla', 'hasan'], dur: 35,
+    intro: 'Müşteri Şehir Hastanesi; 1.100 yataklı, 4 bloklu bir kamu hastanesi. Proje: ağa bağlanan cihazların kimlik doğrulaması ve yetkisiz cihazların ayrı ağa alınması (NAC) için 6 haftalık POC, A Blok ve idari binada. POC bütçesi 350 bin TL.',
+    goals: ['Tanışma, roller ve onay mekanizması', 'POC hedefi ve ölçülebilir başarı kriterleri', 'Kapsam: hangi bloklar, hangi cihazlar', 'Klinik riskler ve kısıtlar', 'İletişim planı ve sonraki adımlar'],
+    open: [{ who: 'leyla', text: 'Hoş geldiniz. Hasan Bey biyomedikal tarafından bizimle. Açık söyleyeyim, geçen yıl bir güvenlik ürünü yüzünden yoğun bakımda monitörler ağdan düştü, o yüzden temkinliyiz.' }],
+    persona: { leyla: 'Hekim kökenli BT müdürü; ölçülü, net, güvenliğe çok önem verir. POC’nin başarılı sayılması için somut kriter ister. Hasta güvenliğini riske atacak her öneriye itiraz eder.', hasan: 'Biyomedikal mühendislik şefi; tıbbi cihazları çok iyi bilir, değişikliklere karşı şüphecidir. İyi sorulmuş teknik sorulara açılır.' },
+    facts: [
+      { id: 'h1', who: 'leyla', text: 'POC başarı kriteri: A Blok’taki cihazların en az yüzde 95’i doğru sınıflandırılmalı ve hiçbir klinik cihaz kesinti yaşamamalı.', when: 'POC hedefi veya başarı kriteri sorulursa.' },
+      { id: 'h2', who: 'hasan', text: 'A Blok’ta yaklaşık 1.200 ağ cihazı var; bunun 380’i tıbbi cihaz, 40’tan fazla farklı üreticiden.', when: 'Cihaz sayısı, envanter veya cihaz türleri sorulursa.' },
+      { id: 'h3', who: 'hasan', text: 'Tıbbi cihazlara ajan ya da yazılım kurulamaz; üretici garantisi bozulur.', when: 'Cihazlara ajan, yazılım veya sertifika kurulması gündeme gelirse.' },
+      { id: 'h4', who: 'leyla', text: 'Klinik alanda her değişiklik için Biyomedikal Mühendislik onayı ve klinik risk formu gerekiyor; onay yaklaşık 1 hafta sürüyor.', when: 'Onay süreci, değişiklik yönetimi veya takvim sorulursa.' },
+      { id: 'h5', who: 'leyla', text: 'Değişiklik penceresi hafta içi 02:00–05:00; yoğun bakımda hiçbir zaman toplu değişiklik yapılmaz, oda oda ilerlenir.', when: 'Çalışma saatleri, kesinti veya geçiş planı sorulursa.' },
+      { id: 'h6', who: 'leyla', text: 'Haftalık durum toplantısı Perşembe 15:00; acil konular için doğrudan Hasan Bey aranmalı.', when: 'İletişim planı veya raporlama sorulursa.' }
+    ],
+    traps: 'Hastanede her şeyi hemen engelleme moduna almayı önermek, tıbbi cihazlara ajan kurmayı varsaymak ya da klinik onay sürecini atlamak ciddi hata. İyi oyuncu geçmiş olayı ciddiye alır, ölçülebilir başarı kriterini netleştirir, önce izleme modunda başlamayı önerir ve biyomedikal ekibi karar sürecine katar.',
+    fallback: { t: 'POC açılışı', ctx: 'Canlı toplantı bu görünümde açılamadı, toplantıyı senaryo modunda oynuyorsun.', who: 'leyla', say: 'Geçen yıl bir güvenlik ürünü yüzünden yoğun bakımda monitörler ağdan düştü. Bu POC’de bunun tekrar olmayacağını nasıl garanti edeceksiniz?', tip: 'Hastanede ilk kural: hasta güvenliği. Garanti vermek yerine riski nasıl yöneteceğini anlat.',
+      o: [{ t: '“Bizim ürünümüzde öyle bir şey olmaz, garanti ederim” de.', e: { m: -6, k: -4 }, f: 'Garanti verdin ama dayanağın yoktu; Dr. Leyla’nın güveni sarsıldı.' },
+          { t: 'Olayı sor; önce izleme modunda başlamayı, klinik cihazları biyomedikal onayıyla oda oda geçirmeyi öner, başarı kriterini birlikte belirle.', e: { m: 6, k: 4 }, f: 'Dr. Leyla rahatladı; başarı kriteri yüzde 95 doğru sınıflandırma ve sıfır klinik kesinti olarak kayda geçti.', best: 1 },
+          { t: 'Klinik cihazları POC dışında bırakmayı öner.', e: { k: -6, m: 2 }, f: 'Risk azaldı ama POC’nin asıl sorusu cevapsız kaldı.' }] }
+  },
+  nacReq: { key: 'nacReq', title: 'Gereksinim görüşmesi · Biyomedikal Mühendislik', host: 'hasan', who: ['hasan', 'leyla'], dur: 35,
+    intro: 'Müşteri Şehir Hastanesi; NAC POC’si için biyomedikal mühendislikle gereksinim görüşmesi. Amaç tıbbi cihazların ağda nasıl tanınacağını, hangi kısıtlar olduğunu ve istisna sürecini netleştirmek.',
+    goals: ['Cihaz sınıflarını ve kritiklik seviyelerini çıkarmak', 'Tıbbi cihazların tanınma yöntemini konuşmak', 'Kesinti ve geçiş kısıtlarını ölçülebilir yapmak', 'İstisna ve acil durum sürecini tanımlamak', 'Mevzuat ve log gereksinimlerini öğrenmek'],
+    open: [{ who: 'hasan', text: 'Merhaba. Benim için tek bir şey önemli: hastanın başındaki cihaz ağdan düşmesin. Gerisini konuşabiliriz.' }],
+    persona: { hasan: 'Biyomedikal şefi; pratik, şüpheci, teknik. Muğlak sorulara kısa, net sorulara detaylı cevap verir.', leyla: 'BT müdürü; mevzuat, log ve raporlama konularında söz alır.' },
+    facts: [
+      { id: 'q1', who: 'hasan', text: 'Yaşam destek ve görüntüleme cihazları (ventilatör, monitör, MR, BT) kritik sınıfta; bunlar için kabul edilebilir kesinti sıfır.', when: 'Cihaz kritikliği veya kesinti toleransı sorulursa.' },
+      { id: 'q2', who: 'hasan', text: 'Tıbbi cihazların çoğu 802.1X desteklemiyor; MAC tabanlı kimlik doğrulama (MAB) ve profilleme gerekir.', when: 'Kimlik doğrulama yöntemi, 802.1X veya cihaz desteği sorulursa.' },
+      { id: 'q3', who: 'hasan', text: 'Biyomedikal envanter sisteminde her cihazın MAC adresi ve seri numarası kayıtlı; NAC ile entegre edilebilir.', when: 'Envanter, cihaz listesi veya entegrasyon sorulursa.' },
+      { id: 'q4', who: 'hasan', text: 'NAC bir kritik cihazı tanıyamazsa varsayılan karar “izin ver ve alarm üret” olmalı, asla engelleme değil.', when: 'Tanınmayan cihaz, istisna veya varsayılan politika sorulursa.' },
+      { id: 'q5', who: 'leyla', text: 'KVKK ve Sağlık Bakanlığı rehberi nedeniyle erişim logları en az 2 yıl saklanmalı.', when: 'Log, mevzuat veya denetim sorulursa.' },
+      { id: 'q6', who: 'hasan', text: 'Misafir ve hasta yakını cihazları tamamen ayrı ağa alınmalı; bunda esneklik yok.', when: 'Misafir, hasta yakını veya kişisel cihazlar sorulursa.' }
+    ],
+    traps: '“Cihaz kesilmesin” isteğini ölçülebilir yapmamak, tüm cihazlara 802.1X varsaymak ya da tanınmayan cihazı engellemeyi varsayılan yapmak hata. İyi oyuncu cihazları kritiklik sınıflarına ayırır, MAB ve profilleme seçeneğini sorar, envanter entegrasyonunu keşfeder, istisna politikasını netleştirir ve log saklama süresini öğrenir.',
+    fallback: { t: 'Gereksinim görüşmesi', ctx: 'Canlı toplantı bu görünümde açılamadı, görüşmeyi senaryo modunda oynuyorsun.', who: 'hasan', say: 'Benim tek isteğim var: hastanın başındaki cihaz ağdan düşmesin.', tip: '“Düşmesin” isteğini sınıflara ve sayılara çevir; tanınmayan cihazda varsayılan davranışı sor.',
+      o: [{ t: 'Not al: “Cihazlar kesintisiz çalışmalı.”', e: { k: -6 }, f: 'Ölçülebilir değil; tanınmayan cihazda ne olacağı belirsiz kaldı.' },
+          { t: 'Cihazları kritiklik sınıflarına ayır, kimlik doğrulama yöntemini ve tanınmayan cihazda varsayılan davranışı sor.', e: { k: 6, m: 3 }, f: 'Kritik sınıf için sıfır kesinti ve “izin ver, alarm üret” politikası netleşti; MAB ve envanter entegrasyonu ortaya çıktı.', best: 1 },
+          { t: 'Tüm cihazlara 802.1X uygulanacağını söyle.', e: { m: -6, k: -4 }, f: 'Tıbbi cihazların çoğu 802.1X desteklemiyor; Hasan Bey güvenini kaybetti.' }] }
   },
   vendor: { key: 'vendor', title: 'Tedarikçi görüşmesi · 45 SD-WAN cihazı', host: 'mert', who: ['mert'], dur: 30,
     intro: 'Bu bir tedarikçi müzakeresi. Karşı taraf, SD-WAN cihazlarını satan distribütör NetPro Dağıtım. Oyuncunun şirketi Ağyolu Teknoloji, Anadolu Lojistik projesi için 45 SD-WAN cihazı alacak. Teklifteki cihaz bütçesi yaklaşık 3,1 milyon TL. Oyuncunun tek başına satın alma siparişi (PO) verme yetkisi yok; PO, Satın Alma (Ali Şahin) ve Genel Müdür onayıyla çıkar.',
@@ -567,6 +647,10 @@ const concepts = {
   'fb:kickoff': ['PMBOK', 'Proje başlangıcı · kickoff ve beklenti yönetimi'],
   'fb:req': ['BABOK', 'Elicitation · görüşme tekniği ve gereksinim doğrulama'],
   'fb:cr': ['PMBOK', 'Değişiklik kontrol kurulu (CCB) · etki analizi'],
+  'fb:nacKick': ['PMBOK', 'Paydaş katılımı · geçmiş olayın yarattığı güvensizliği yönetme'],
+  'fb:nacReq': ['BABOK', 'Elicitation · kısıtları ölçülebilir hale getirme'],
+  h5: ['BABOK', 'Çözüm seçenekleri · tasarım kısıtları ve cihaz sınıflandırma'],
+  h8: ['PMBOK', 'Risk azaltma · kademeli devreye alma ve geçiş kriterleri'],
   'fb:vendor': ['PMBOK', 'Tedarik yönetimi · müzakere ve sözleşme şartları'],
   'fb:boss': ['PMBOK', 'Paydaş katılımı · sponsor ile durum ve beklenti görüşmesi'],
   'dy:angry': ['PMBOK', 'Paydaş katılımı · üst yönetim beklentisi ve eskalasyon'],
@@ -595,8 +679,39 @@ const pers = {
   ayse: 'Rekabetçi; hedef odaklı, iç toplantılardan sıkılır.', deren: 'Yaratıcı; geri bildirim ve takdir bekler.',
   ece: 'Hevesli ve öğrenmeye açık.', berk: 'Kendinden emin; bazen soru sormadan ilerler.', nil: 'Disiplinli ve düzenli.', tolga: 'Deneyimli ve rahat; rutinden sıkılır.', selim: 'İlişki odaklı; müşteriyle iyi anlaşır.'
 };
+const nacMissions = [
+  { id: 'h1', ph: 0, kind: 'mail', at: '1. hafta · Pzt 09:05', title: 'Proje ataması', from: 'deniz', subj: 'Yeni görev: Şehir Hastanesi NAC POC’si', attach: ['nacbrief', 'pmo'],
+    body: `Merhaba,
+
+Şehir Hastanesi NAC POC’sinde proje yöneticisi ve iş analisti sensin. POC özetini ve PMO standardımızı ekte bulabilirsin.
+
+Hastane ortamı farklıdır: her değişiklik hasta güvenliğine dokunur. Geçen yıl başka bir firmanın ürünü yoğun bakımda monitörleri ağdan düşürmüş, müşteri temkinli. Ekip ofisinde Anadolu Lojistik ve Belediye projeleri de sürüyor.
+
+Bugün 14:00’te Dr. Leyla Şen ve biyomedikal şefi Hasan Öz ile POC açılışı var.
+
+Deniz`, ack: 'Okudum, POC’yi üstleniyorum' },
+  missions[1],
+  { id: 'h3', ph: 0, kind: 'meet', meet: 'nacKick', at: '1. hafta · Pzt 14:00', title: 'POC açılış toplantısı' },
+  { id: 'h4', ph: 0, kind: 'doc', doc: 'nacMin', at: '1. hafta · Pzt 16:00', title: 'Açılış tutanağını yaz ve dağıt' },
+  { id: 'h5', ph: 1, kind: 'chat', from: 'ozan', at: '1. hafta · Sal 10:20', title: 'Tıbbi cihazlarda kimlik doğrulama',
+    msgs: ['Selam, POC tasarımına başlıyorum.', 'Satış tarafı 802.1X’i “en güvenli” diye anlatmış. Tıbbi cihazlar için ne yapalım? Hepsine sertifika mı dağıtalım, yoksa farklı bir yol mu?'],
+    dec: dec({ tip: 'Tıbbi cihazlara ajan veya sertifika kurmak üretici garantisini bozabilir. Cihaz sınıfına göre yöntem seç.', d: ['nacDesign', 'Kimlik doğrulama tasarım kararı'],
+      o: [{ t: 'Hepsine 802.1X; en güvenlisi bu.', e: { k: -6, m: -4 }, f: 'Tıbbi cihazların çoğu 802.1X desteklemiyor; tasarım geri döndü.' },
+          { t: 'Kullanıcı cihazlarına 802.1X, tıbbi cihaz ve IoT’ye profilleme ile MAC tabanlı doğrulama (MAB); envanterle eşleştir.', e: { k: 5, m: 3 }, f: 'Sınıf bazlı tasarım biyomedikal ekibin de içine sindi.', best: 1 },
+          { t: 'Tıbbi cihazları NAC kapsamı dışında bırak.', e: { k: -4, m: 1 }, f: 'Risk azaldı ama hastanenin en büyük açığı kapsam dışında kaldı.' }] }) },
+  { id: 'h6', ph: 1, kind: 'meet', meet: 'nacReq', at: '1. hafta · Çar 10:00', title: 'Biyomedikal ile gereksinim görüşmesi' },
+  { id: 'h7', ph: 1, kind: 'doc', doc: 'nacReq', at: '1. hafta · Per 09:00', title: 'POC gereksinim dokümanını yaz' },
+  { id: 'h8', ph: 2, kind: 'chat', from: 'leyla', at: '2. hafta · Pzt 11:00', title: 'Geçiş modu',
+    msgs: ['Merhaba, gereksinimleri okudum, emeğinize sağlık.', 'Başhekim yardımcısı POC’nin hızlı sonuç vermesini istiyor; “ilk günden yetkisiz cihazları engelleyelim” diyor. Siz ne önerirsiniz?'],
+    dec: dec({ tip: 'Kademeli yaklaşım: izleme → kısıtlı uygulama → tam uygulama. Her aşamaya ölçülebilir geçiş kriteri koy.', d: ['nacMode', 'Geçiş modu kararı'],
+      o: [{ t: 'İlk günden engelleme moduna geçelim; hızlı sonuç görülür.', e: { m: 3, z: 2, k: -8 }, f: 'İkinci gece bir infüzyon pompası ağdan düştü; POC durduruldu ve güven zedelendi.' },
+          { t: 'İki hafta izleme modunda envanteri doğrulayalım; yüzde 95 doğru sınıflandırmaya ulaşınca idari binada uygulamaya, klinik alana oda oda geçelim.', e: { k: 5, m: 4, z: -2 }, f: 'Başhekim yardımcısı ikna oldu; ölçülebilir geçiş kriteri POC raporunun omurgası oldu.', best: 1 },
+          { t: 'Başhekim yardımcısıyla doğrudan görüşüp yöntemi siz anlatın deyin.', e: { m: -3 }, f: 'Sorumluluğu müşteriye ittin; Dr. Leyla seni ara buluculuk yapmamakla eleştirdi.' }] }) },
+  { id: 'h9', ph: 2, kind: 'gate', gate: 1, at: '2. hafta · Cum 11:00', title: 'Kapı · POC planı incelemesi', from: 'deniz', req: ['nacMin', 'nacReq', 'nacDesign', 'nacMode'] }
+];
 const scenarios = {
   sdwan: { id: 'sdwan', title: 'SD-WAN dönüşümü', proj: 'Anadolu Lojistik · SD-WAN', len: '12 hafta · yaklaşık 3–4 saat', desc: '45 depoyu MPLS’ten SD-WAN’a taşı; ekip ofisinde iki proje daha yürüt. Tüm özellikler: canlı toplantılar, sprintler, EVM, faz kapıları.', missions, events },
+  nac: { id: 'nac', title: 'Şehir Hastanesi · NAC POC', proj: 'Şehir Hastanesi · NAC POC', len: '2 hafta · yaklaşık 45–60 dakika', desc: 'Hastanede ağ erişim kontrolü POC’si: klinik riskler, biyomedikal paydaşlar, tıbbi cihaz kısıtları. Canlı açılış ve gereksinim görüşmeleri, iki karar, POC plan kapısı.', missions: nacMissions, events: [], limitId: 'h9', endT: 'POC planı tamamlandı', endM: 'Şehir Hastanesi POC planını kapıdan geçirdin. Gerçekte POC altı hafta sürer; bu senaryo planlama ve paydaş yönetimine odaklanıyor.' },
   sdwanShort: { id: 'sdwanShort', title: 'SD-WAN · Kickoff haftası', proj: 'Anadolu Lojistik · SD-WAN', len: '1 hafta · yaklaşık 20–30 dakika', desc: 'Projenin ilk haftası: atama, metodoloji, kickoff toplantısı, tutanak, başlatma belgesi, RACI ve Kapı 1. Kısa bir deneme için.', missions, events, limitId: 'm8', short: true }
 };
 return { chars, phases, refs, docs, meetings, raci, risks, missions, events, roles, team, projects, otasks, blockers, candidates, customers, scenarios, concepts, lanes, procRules, frs, uatc, pers };
