@@ -1,12 +1,28 @@
 # Proje Masası · Ofis Simülasyonu
 
-Proje yöneticisi ve iş analisti rolünü oynadığın, tarayıcıda çalışan bir ofis simülasyonu. Kurgusal Ağyolu Teknoloji'de, Anadolu Lojistik'in 45 deposunu MPLS'ten SD-WAN'a taşıyan projeyi başlatmadan kapanışa kadar yönetiyorsun.
+Proje yöneticisi ve iş analisti rolünü oynadığın, tarayıcıda çalışan bir ofis simülasyonu. Kurgusal Ağyolu Teknoloji'de projeleri başlatmadan kapanışa kadar yönetiyorsun.
+
+![Testler](https://github.com/sennaates/pmba-game/actions/workflows/test.yml/badge.svg)
+
+## Senaryolar ve zorluk
+
+| Senaryo | Süre | Odak |
+|---|---|---|
+| SD-WAN dönüşümü | 12 hafta · 3–4 saat | Anadolu Lojistik'in 45 deposu MPLS'ten SD-WAN'a; tüm özellikler |
+| SD-WAN · Kickoff haftası | 1 hafta · 20–30 dk | Atama, metodoloji, kickoff, başlatma belgesi, RACI, Kapı 1 |
+| Şehir Hastanesi · NAC POC | 2 hafta · 45–60 dk | Klinik riskler, biyomedikal paydaşlar, tıbbi cihaz kısıtları |
+
+Zorluk (Kolay / Gerçekçi / Zor) ekip hızını, engel sıklığını, patronun ve müşterinin sertliğini değiştirir. Her oyunda müşterinin bütçe tavanı, yönetim kurulu tarihi, bakım penceresi ve kişiliği biraz farklıdır.
 
 ## Neler var?
 
 - **Ofis masaüstü:** Görev panosu, e-posta, ekip sohbeti, takvim, toplantı odası, doküman alanı ve proje raporu.
-- **Canlı müşteri toplantıları:** Kickoff, gereksinim görüşmesi ve değişiklik talebi görüşmesi. Müşteri karakterlerinin gizli bilgileri yalnızca doğru sorular sorulduğunda ortaya çıkıyor. Toplantı sonunda eğitmen gözüyle değerlendirme yapılıyor.
+- **Canlı toplantılar:** Kickoff, gereksinim görüşmesi, değişiklik talebi, tedarikçi müzakeresi ve patronla birebir. Müşteri karakterlerinin gizli bilgileri yalnızca doğru sorular sorulduğunda ortaya çıkıyor. Toplantı sonunda eğitmen gözüyle değerlendirme yapılıyor.
 - **PMO standardına uygun dokümanlar:** Kickoff tutanağı, Proje Başlatma Belgesi, RACI matrisi, gereksinim dokümanı (ID ve MoSCoW ile), risk kaydı (olasılık × etki), haftalık durum raporu (RAG), değişiklik talebi (CCB) ve öğrenilen dersler raporu. Her dokümanda doküman kontrol başlığı bulunuyor.
+- **İş analizi çıktıları:** Kullanıcı hikâyeleri (Given/When/Then), kulvarlı süreç modeli (hedef süreç), gereksinim × UAT izlenebilirlik matrisi.
+- **Serbest cevap:** Kararlarda seçenek yerine kendi cevabını yazabilirsin; yapay zekâ en yakın yaklaşımı, sonucu ve bir koçluk notunu verir.
+- **Gerçekçilik:** Teslimatlar arası bağımlılıklar ve Gantt'ta kritik yol; yorgunluk ve fazla mesaiyle artan hatalar ve yeniden işleme; ekip üyelerinin kişilikleri, çatışmalar, haftalık birebir görüşmeler ve tükenmişlik/istifa sinyali; yönetim rezervinden ek bütçe talebi.
+- **Öğrenme karnesi:** Oyun sonunda altı beceri alanında radar, önceki oyunlarla karşılaştırma ve kararlarda PMBOK/BABOK kavram notları.
 - **Faz kapıları:** PMO müdürü üç faz kapısında zorunlu dokümanları inceliyor.
 - **Kararlar ve olaylar:** Kapsam kayması, efor tahmini, pilot sorunları, kaynak krizi ve rastgele bir olay kartı. Risk kaydına önceden yazılan riskler olay anında avantaj sağlıyor.
 - **Metodoloji seçimi:** Şelale, Scrum, Hibrit ya da Kanban. Seçim; daily standup, sprint review ve retrospektif, WIP limiti, değişikliklerin maliyeti ve faz kapılarının toleransı gibi kuralları değiştirir.
@@ -24,7 +40,7 @@ Proje yöneticisi ve iş analisti rolünü oynadığın, tarayıcıda çalışan
 
 ## Çalıştırma
 
-Statik dosyalardan oluşuyor (`index.html`, `data.js`, `app.js`). Herhangi bir statik sunucuyla açılabilir:
+Statik dosyalardan oluşuyor; derleme adımı yok. Herhangi bir statik sunucuyla açılabilir:
 
 ```bash
 python3 -m http.server 8000
@@ -39,7 +55,13 @@ Canlı toplantılar, sesli karakterler, dikte ve yapay zekâ değerlendirmesi, s
 | Dosya | İçerik |
 |---|---|
 | `index.html` | Arayüz iskeleti ve stiller |
-| `data.js` | Senaryo: karakterler, görevler, toplantılar, doküman şablonları, PMO standardı |
-| `app.js` | Oyun motoru ve uygulamalar |
+| `data.js` | Senaryolar: karakterler, görevler, toplantılar, doküman şablonları, PMO standardı, kavram notları |
+| `core.js` | Durum, kayıt, görev zinciri, kararlar, görev panosu |
+| `comms.js` | Posta, sohbet, takvim |
+| `meet.js` | Canlı toplantılar ve değerlendirme |
+| `docs.js` | Dokümanlar, RACI, risk kaydı, süreç modeli, izlenebilirlik, faz kapıları, rapor, karne |
+| `office.js` | Zaman ve ekip motoru, EVM, patron, sprintler, ofis ve planlama ekranları |
+| `events.js` | Olay dinleyicileri ve başlangıç |
+| `tests/` | Veri bütünlüğü (`node tests/unit.mjs`) ve uçtan uca testler (`python tests/e2e.py [--full]`) |
 
 Şirketler, kişiler ve rakamlar kurgusaldır.

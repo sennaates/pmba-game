@@ -531,7 +531,7 @@ Deniz`, ack: 'Okudum, projeyi üstleniyorum' },
   { id: 'm9', ph: 1, kind: 'meet', meet: 'req', at: '2. hafta · Çar 10:00', title: 'Gereksinim görüşmesi' },
   { id: 'm10', ph: 1, kind: 'doc', doc: 'reqs', at: '2. hafta · Per 09:00', title: 'Gereksinim dokümanını yaz' },
   { id: 'm10b', ph: 1, kind: 'doc', doc: 'stories', at: '2. hafta · Per 14:00', title: 'Kullanıcı hikâyelerini yaz' },
-  { id: 'm10c', ph: 1, kind: 'proc', at: '2. hafta · Cum 10:00', title: 'Süreç modeli · Depo hat arızası (hedef süreç)' },
+  { id: 'm10c', ph: 1, kind: 'proc', at: '2. hafta · Per 15:45', title: 'Süreç modeli · Depo hat arızası (hedef süreç)' },
   { id: 'm11', ph: 1, kind: 'mail', at: '2. hafta · Per 16:40', title: 'Wi-Fi talebi', from: 'elif', subj: 'Ek talep: depo Wi-Fi’ları',
     body: `Merhaba,
 
