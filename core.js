@@ -59,7 +59,13 @@ const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 const LAST = () => (S && S.limit) || G.missions.length;
 const DIFF = { kolay: { n: 'Kolay', sp: 1.15, cap: 4, neg: 0.8, bl: 0.6, ai: 'Müşteri karakterleri iş birliğine açık ve sabırlı; oyuncu konuya yaklaştığında bilgiyi verir.' }, normal: { n: 'Gerçekçi', sp: 1, cap: 3, neg: 1, bl: 1, ai: '' }, zor: { n: 'Zor', sp: 0.88, cap: 2, neg: 1.25, bl: 1.4, ai: 'Müşteri karakterleri sabırsız ve talepkâr; bilgiyi ancak çok net sorulduğunda verir, muğlak cevaplara itiraz eder ve süreyi sıkı tutar.' } };
 const DF = () => DIFF[(S && S.diff) || 'normal'];
-function setScen() { const sc = G.scenarios[(S && S.scen) || 'sdwan'] || G.scenarios.sdwan; G.missions = sc.missions; G.events = sc.events || []; if (S) S.limit = sc.limitId ? G.missions.findIndex(m => m.id === sc.limitId) + 1 : 0; return sc; }
+const OLD_IDS = ['m1','m1b','m2','m3','m4','m5','m6','m7','m8','m9','m10','m11','m12','m13','m14','m15','m16','m17','m18','m19','m20','m21','m22','m23','m24','m25'];
+const VARS = { budget: ['4,0', '4,2', '4,5'], yk: ['Mart sonundaki', 'Nisan ortasındaki'], win: ['Pazar 00:00–06:00', 'Cumartesi 22:00–04:00'], trait: ['', 'Toplantıda sık sık telefonuna bakar ve sabırsızlanır.', 'Rakamlara çok önem verir; her söylenen sayıyı not alır ve sonra tekrar sorar.', 'İlişki odaklıdır; önce biraz sohbet etmeyi sever, güven duyduğunda açılır.'] };
+function varText(t) { const v = S && S.var; if (!v || !t) return t; return t.replace(/4,2 milyon TL/g, v.budget + ' milyon TL').replace(/Mart sonundaki/g, v.yk).replace(/Pazar 00:00–06:00/g, v.win); }
+function setScen() { const sc = G.scenarios[(S && S.scen) || 'sdwan'] || G.scenarios.sdwan; G.missions = sc.missions; G.events = sc.events || []; if (S) { S.limit = sc.limitId ? G.missions.findIndex(m => m.id === sc.limitId) + 1 : 0;
+    if (!S.mv) { if (S.mi > 0 && OLD_IDS[S.mi]) { const nmi = G.missions.findIndex(m => m.id === OLD_IDS[S.mi]); if (S.dlv === S.mi) S.dlv = nmi; S.mi = nmi; } else if (S.mi >= OLD_IDS.length) { if (S.dlv === S.mi) S.dlv = G.missions.length; S.mi = G.missions.length; } S.mv = 2; }
+    if (!S.var) { const pick = a => a[Math.floor(Math.random() * a.length)]; S.var = { budget: pick(VARS.budget), yk: pick(VARS.yk), win: pick(VARS.win), trait: pick(VARS.trait) }; } }
+  return sc; }
 const mis = i => { const m = G.missions[i]; return m && m.kind === 'event' ? G.events[S.ev] : m; };
 const cur = () => S && S.dlv === S.mi ? mis(S.mi) : null;
 const idxOf = id => G.missions.findIndex(m => m.id === id);
@@ -70,7 +76,7 @@ function toast(t) { const box = $('#toast'); while (box.children.length >= 2) bo
 const setFile = (key, n, score) => { S.files[key] = { n, score: Math.round(score), at: S.clock }; };
 
 function newGame(name, scen, diff) {
-  S = { scen: scen || 'sdwan', diff: diff || 'normal', name: name || 'Proje Yöneticisi', mi: 0, ev: Math.floor(Math.random() * G.events.length), v: { k: 70, z: 70, b: 70, m: 70, t: 70 },
+  S = { mv: 2, scen: scen || 'sdwan', diff: diff || 'normal', name: name || 'Proje Yöneticisi', mi: 0, ev: Math.floor(Math.random() * G.events.length), v: { k: 70, z: 70, b: 70, m: 70, t: 70 },
     mails: [], chats: {}, unread: {}, files: {}, dec: {}, meets: {}, docs: {}, drafts: {}, log: [], gates: {}, raci: {}, risk: null, riskFound: [],
     agenda: null, app: 'board', selMail: null, selChat: null, selDoc: null, meet: null, clock: '', tts: false, office: null, day: 0, boss: 70, dyn: {}, dlv: -1 };
   setScen(); ensureOffice(); deliver(); save(); render();
@@ -228,7 +234,8 @@ function choose(id, j, own, q) {
   if (dy) { const D = S.dyn[id]; if (o.h && D.p) S.office.health[D.p] = clamp(S.office.health[D.p] + o.h); if (o.boss) S.boss = clamp(S.boss + o.boss); if (o.act) doAct(o.act, D); if (o.h) fx.h = o.h; if (o.boss) fx.boss = o.boss; S.decFx[id] = fx; save(); render(); return; }
   if (!fbm && m.risk && o.best && S.riskFound.includes(m.risk)) { const b = apply({ z: 3, m: 2 }); for (const k in b) fx[k] = (fx[k] || 0) + b[k]; S.riskBonus[id] = 1; }
   S.decFx[id] = fx;
-  if (fbm) { spend(G.meetings[id.slice(3)].dur); const k = id.slice(3); S.meets[k] = { score: o.best ? 78 : 45, fallback: true, choice: o.t, summary: o.f, found: [], strengths: [], improve: o.best ? [] : [d.o.find(x => x.best).t] }; }
+  if (fbm && o.boss) { S.boss = clamp(S.boss + o.boss); fx.boss = o.boss; }
+  if (fbm) { spend(G.meetings[id.slice(3)].dur); const k = id.slice(3); if (o.best) meetAfter(k, { found: k === 'vendor' ? ['v3', 'v5'] : ['b2'], score: 78 }); S.meets[k] = { score: o.best ? 78 : 45, fallback: true, choice: o.t, summary: o.f, found: [], strengths: [], improve: o.best ? [] : [d.o.find(x => x.best).t] }; }
   else {
     if (d.d) setFile(d.d[0], d.d[1], o.best ? 90 : 45);
     if (m.kind === 'chat') S.chats[m.from].push({ from: 'me', t: own || o.t });
@@ -244,6 +251,7 @@ function methodMod(id, o, e) {
   if (id === 'm17') { if (!(T.s1 && T.s1.done) || !(T.s3 && T.s3.done)) { e.z = (e.z || 0) - 4; e.m = (e.m || 0) - 3; n = 'Konfigürasyon şablonları ya da pilot test senaryoları hazır olmadığı için pilot daha da aksadı. '; } else { e.k = (e.k || 0) + 2; n = 'Hazır şablonlar ve test senaryoları sayesinde sorunun kökü hızlı bulundu. '; } }
   if (id === 'm22') { if (!(T.s5 && T.s5.done)) { e.m = (e.m || 0) - 4; n = 'UAT test koşumu tamamlanmadığı için kabul testi aceleye geldi. '; } if (!(T.s4 && T.s4.done)) { e.z = (e.z || 0) - 5; n += 'Dalga kurulumları bitmeden canlıya geçiş konuşuluyor. '; } }
   if (id === 'm21' && T.s2 && T.s2.done) { e.t = (e.t || 0) + 3; n = 'Otomasyon zaten tamamlandığı için kaynak krizinin etkisi sınırlı kaldı. '; }
+  if (S.office && S.office.mods && idxOf(id) >= 0 && G.missions[idxOf(id)].kind === 'event') { const M = S.office.mods; if (S.ev === 0 && M.partial) { e.z = (e.z || 0) + 4; n += 'Tedarikçiyle kısmi teslim anlaştığın için elindeki 12 cihazla pilot devam etti. '; } if (S.ev === 0 && M.warranty) { e.m = (e.m || 0) + 1; } }
   const r = methodMod2(id, o, e); return (n + r).trim();
 }
 function methodMod2(id, o, e) {

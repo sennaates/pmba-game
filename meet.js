@@ -24,7 +24,7 @@ function lobbyHTML(d, m) {
   return `<div class="call"><div class="lobby"><p class="note" style="color:#9fb2c8">${esc(m.at)} · ${d.dur} dakika</p><h2 style="font-size:28px">${esc(d.title)}</h2>
   <div class="tiles">${d.who.map(k => `<div class="tile">${av(k, 72)}<span class="nm">${esc(nm(k))}</span><span class="lv">bekliyor</span></div>`).join('')}<div class="tile">${av('me', 72)}<span class="nm">${esc(S.name)} (sen)</span></div></div>
   <div class="panel"><h3>${d.key === 'kickoff' && S.agenda ? 'Senin gündemin' : 'Toplantı hedefleri'}</h3><ol>${ag.map(g => `<li>${esc(g)}</li>`).join('')}</ol></div>
-  ${live ? `<div class="panel"><h3>Ekibinden davet et (en fazla 3)</h3><p class="note" style="color:#9fb2c8;margin:0 0 8px">Davet ettiğin kişiler toplantıda teknik sorulara cevap verir ama toplantı süresince işlerine ara verir.</p><div class="invs">${here().filter(p => atDesk(p)).map(p => `<label class="inv"><input type="checkbox" class="invc" value="${p.id}"> ${esc(nm(p.id))} <small>${esc(G.roles[p.role])}</small></label>`).join('')}</div></div>
+  ${live ? `${d.solo ? '' : `<div class="panel"><h3>Ekibinden davet et (en fazla 3)</h3><p class="note" style="color:#9fb2c8;margin:0 0 8px">Davet ettiğin kişiler toplantıda teknik sorulara cevap verir ama toplantı süresince işlerine ara verir.</p><div class="invs">${here().filter(p => atDesk(p)).map(p => `<label class="inv"><input type="checkbox" class="invc" value="${p.id}"> ${esc(nm(p.id))} <small>${esc(G.roles[p.role])}</small></label>`).join('')}</div></div>`}
   ${S.min > atMin(m) + 30 && S.day === mday(m) ? `<p class="note" style="color:#ff9a5a">Toplantı ${esc(hhmm(atMin(m)))}’de başladı, geç kalıyorsun.</p>` : S.min < atMin(m) ? `<p class="note" style="color:#9fb2c8">Toplantı ${esc(hhmm(atMin(m)))}’de. Şimdi katılırsan saat toplantı saatine ilerler.</p>` : ''}
   <div class="row"><button class="btn" data-act="join">Toplantıya katıl</button>${tts ? `<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="ttsOn" ${S.tts ? 'checked' : ''}> Karakterler sesli konuşsun</label>` : ''}</div>
   <p class="note" style="color:#9fb2c8">İpucu: Toplantı boyunca sağdaki not alanını kullan, tutanağı bu notlarla yazacaksın. Süre her mesajda yaklaşık 3 dakika ilerler.</p>`
@@ -96,14 +96,21 @@ function afterCallUpdate() {
   tr.scrollTop = tr.scrollHeight;
   const d = G.meetings[S.meet.key], c = $('#ctime'); if (c) c.textContent = `${S.meet.min}:00 / ${d.dur}:00`;
 }
+function bossCtx() { const e = evm('sdwan'); return `SD-WAN CPI ${e.cpi.toFixed(2)}, SPI ${e.spi.toFixed(2)}; proje sağlıkları SD-WAN ${S.office.health.sdwan}, NAC ${S.office.health.nac}, Belediye ${S.office.health.izl}; Kemal Bey'in memnuniyeti ${S.boss}/100.`; }
+function meetAfter(k, res) {
+  const f = res.found || [], O = S.office; O.mods = O.mods || {};
+  if (k === 'vendor') { if (f.includes('v3')) { O.mods.disc = 0.05; feed('Tedarikçi PO için yüzde 5 indirim verdi; cihaz maliyeti düştü.'); } if (f.includes('v5')) { O.mods.partial = 1; feed('Kısmi teslim anlaşıldı: 12 cihaz hemen geliyor, pilot korunuyor.'); } if (f.includes('v4')) O.mods.warranty = 1; }
+  if (k === 'boss') { S.boss = clamp(S.boss + Math.round((res.score - 55) / 6)); if (f.includes('b2') && res.score >= 60) { O.mods.extraEng = S.day + 20; feed('Kemal Bey 4 haftalık ek saha mühendisini onayladı; network işleri hızlanacak.'); } }
+}
 const trText = k => { const r = S.meets[k]; if (!r) return ''; if (r.fallback) return `Toplantı senaryo modunda oynandı. Oyuncunun yaklaşımı: ${r.choice}`; return r.tr.map(x => `${x.who === 'me' ? 'OYUNCU' : nm(x.who)}: ${x.text}`).join('\n'); };
 const factsText = k => { const r = S.meets[k] || {}; return G.meetings[k].facts.map(f => `- ${f.id} [${(r.found || []).includes(f.id) ? 'toplantıda ortaya çıktı' : 'ortaya çıkmadı'}]: ${f.text}`).join('\n'); };
 function meetPrompt(d) {
-  const who = d.who.map(k => `- "${k}": ${nm(k)} (${G.chars[k].r}). ${d.persona[k]}`).join('\n');
-  const facts = d.facts.map(f => `- ${f.id} [${nm(f.who)}]: ${f.text} | Ne zaman söylenir: ${f.when}`).join('\n');
+  const who = d.who.map(k => `- "${k}": ${nm(k)} (${G.chars[k].r}). ${varText(d.persona[k])}${k === 'murat' && S.var && S.var.trait ? ' ' + S.var.trait : ''}`).join('\n');
+  const facts = d.facts.map(f => `- ${f.id} [${nm(f.who)}]: ${varText(f.text)} | Ne zaman söylenir: ${f.when}`).join('\n');
+  const intro = d.intro ? `Bir proje yönetimi ve iş analizi eğitim simülasyonunda bir toplantıdaki karşı taraf karakterlerini canlandırıyorsun. Oyuncunun adı ${S.name}; Ağyolu Teknoloji adlı entegratör firmada proje yöneticisi ve iş analisti. ${d.intro}${d.key === 'boss' ? ' Oyuncunun güncel durumu (Kemal Bey bunu raporlardan biliyor): ' + bossCtx() : ''}` : '';
   const tr = S.meet.tr.map(x => `${x.who === 'me' ? 'OYUNCU (' + S.name + ')' : nm(x.who)}: ${x.text}`).join('\n');
   const tm = (S.meet.team || []).map(k => { const p = mem(k); const tf = (TEAMF[d.key] || {})[p.role]; return `- "${k}": ${nm(k)} (${G.roles[p.role]}, Ağyolu Teknoloji, oyuncunun ekibi). ${ROLEP[p.role]}${tf ? ' Bildiği teknik bilgi: ' + tf : ''}`; }).join('\n');
-  return `Bir proje yönetimi ve iş analizi eğitim simülasyonunda, online bir müşteri toplantısındaki müşteri tarafı karakterlerini canlandırıyorsun. Oyuncunun adı ${S.name}; Ağyolu Teknoloji adlı entegratör firmada proje yöneticisi ve iş analisti. Müşteri Anadolu Lojistik; proje 45 depo, 3 bölge ofisi ve genel merkezin MPLS’ten SD-WAN’a taşınması. Teklif: 5 ay, 3,9 milyon TL; Wi-Fi, LAN switch ve kameralar kapsam dışı.
+  return `${intro || `Bir proje yönetimi ve iş analizi eğitim simülasyonunda, online bir müşteri toplantısındaki müşteri tarafı karakterlerini canlandırıyorsun. Oyuncunun adı ${S.name}; Ağyolu Teknoloji adlı entegratör firmada proje yöneticisi ve iş analisti. Müşteri Anadolu Lojistik; proje 45 depo, 3 bölge ofisi ve genel merkezin MPLS’ten SD-WAN’a taşınması. Teklif: 5 ay, 3,9 milyon TL; Wi-Fi, LAN switch ve kameralar kapsam dışı.`}
 
 Toplantı: ${d.title}. Simüle edilen süre: ${S.meet.min}/${d.dur} dakika.
 
@@ -150,7 +157,7 @@ Yalnızca JSON döndür: {"score":0-100 arası tam sayı,"found":["ortaya çıka
   const res = r && Number.isFinite(+r.score) ? { score: clamp(Math.round(+r.score)), found: (Array.isArray(r.found) ? r.found : []).filter(x => ids.includes(x)),
       strengths: (r.strengths || []).slice(0, 3).map(String), improve: (r.improve || []).slice(0, 3).map(String), summary: String(r.summary || ''), fx: r.effects }
     : { score: 60, found: [], strengths: [], improve: [], summary: 'Değerlendirme şu an alınamadı; toplantı nötr puanla kaydedildi.', fx: {} };
-  res.fx = apply(res.fx, 8); res.tr = S.meet.tr; res.notes = S.meet.notes; res.team = S.meet.team || [];
+  res.fx = apply(res.fx, 8); meetAfter(d.key, res); res.tr = S.meet.tr; res.notes = S.meet.notes; res.team = S.meet.team || [];
   spend(Math.max(10, S.meet.min));
   S.meets[d.key] = res; S.meet = null; save(); render();
 }

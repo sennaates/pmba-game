@@ -56,7 +56,7 @@ const atDesk = p => S.min < 1080 || (p.ot === S.day && S.min < 1200);
 function spend(mins) { if (!S || !S.office) return; const from = S.min; S.min = Math.min(S.min + mins, 23 * 60 + 59); work(from, S.min); }
 function speed(p, it, n) {
   const O = S.office;
-  let sp = DF().sp * p.skill * (1 / n) * (p.role === it.r ? 1 : (O.mods.pair ? 0.7 : 0.5)) * (O.en[p.id] < 30 ? 0.5 : 1);
+  let sp = DF().sp * p.skill * (1 / n) * (p.role === it.r ? 1 : (O.mods.pair ? 0.7 : 0.5)) * (O.en[p.id] < 30 ? 0.5 : 1) * (O.mods.extraEng > S.day && it.r === 'net' ? 1.3 : 1);
   if (here().some(q => q.mentor === p.id)) sp *= 0.7;
   return sp;
 }
@@ -228,7 +228,7 @@ function endDay() {
   const O = S.office, m = cur();
   work(S.min, 1200);
   const dayN = S.day;
-  G.projects.forEach(p => { if (dayN >= FIXED[p.id].day && !O.fixedPaid[p.id]) { O.fixedPaid[p.id] = 1; O.ac[p.id] += FIXED[p.id].amt; feed(`${FIXED[p.id].t} yapıldı (${kTL(FIXED[p.id].amt)}).`); } });
+  G.projects.forEach(p => { if (dayN >= FIXED[p.id].day && !O.fixedPaid[p.id]) { O.fixedPaid[p.id] = 1; const fa = Math.round(FIXED[p.id].amt * (p.id === 'sdwan' && O.mods.disc ? 1 - O.mods.disc : 1)); O.ac[p.id] += fa; feed(`${FIXED[p.id].t} yapıldı (${kTL(fa)}).`); } });
   O.hist.push({ d: dayN, v: Object.fromEntries(G.projects.map(p => { const e = evm(p.id); return [p.id, { pv: e.pv, ev: e.ev, ac: e.ac }]; })) });
   if (O.hist.length > 80) O.hist = O.hist.slice(-80);
   const sp = curSprint(); if (sp) { sp.burn.push({ d: dayN + 1, rem: sprintRem(sp) }); }
