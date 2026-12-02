@@ -50,8 +50,8 @@ function importSave(text) {
   catch (e) { toast('Bu dosya geçerli bir Proje Masası kaydı değil.'); }
 }
 const saveCard = () => `<div class="card savec"><h3 style="font-size:17px;margin-bottom:6px">Kayıt</h3><p class="note" id="savei" style="margin:0 0 10px">${esc(saveText())}</p>
-  <div class="row" style="margin:0"><button class="ghost" data-act="export">Kaydı dosyaya indir</button><label class="ghost filel">Kayıt dosyası yükle<input type="file" accept=".json,application/json" id="impf" hidden></label>${deskState === 'available' ? '<button class="btn" data-act="install">Masaüstü uygulaması olarak yükle</button>' : deskState === 'installed' ? '<button class="ghost" data-act="openapp">Masaüstü uygulamasını aç</button>' : ''}</div>
-  <p class="note" style="margin:10px 0 0">İlerlemen her işlemde otomatik kaydedilir. Hesabınla girdiğin her cihazda kaldığın yerden devam edersin; dosya yedeği istediğin zaman geri yüklenebilir.</p></div>`;
+  <div class="row" style="margin:0"><button class="ghost" data-act="export">Kaydı dosyaya indir</button>${deskState === 'available' ? '<button class="btn" data-act="install">Masaüstü uygulaması olarak yükle</button>' : deskState === 'installed' ? '<button class="ghost" data-act="openapp">Masaüstü uygulamasını aç</button>' : ''}</div>
+  <p class="note" style="margin:10px 0 0">İlerlemen her işlemde otomatik kaydedilir. Hesabınla girdiğin her cihazda kaldığın yerden devam edersin.</p></div>`;
 const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 400); };
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
@@ -143,8 +143,8 @@ function vWelcome() {
   <label for="nm" style="display:block;font-weight:600;margin:16px 0 6px">Toplantılarda sana nasıl hitap edilsin?</label>
   <input id="nm" placeholder="Adın" autocomplete="given-name">
   <div class="warn" id="capnote">${capsReady ? (sample ? 'Canlı toplantı ve yapay zekâ değerlendirmesi hazır. İlk toplantıda bir kez izin istenecek.' : 'Bu görünümde canlı toplantı açılamıyor; toplantılar senaryo modunda, dokümanlar öz değerlendirmeyle oynanır.') : 'Toplantı odası hazırlanıyor…'}</div>
-  <div class="row"><button class="btn" data-act="start">İşe başla</button><label class="ghost filel">Kayıt dosyası yükle<input type="file" accept=".json,application/json" id="impf" hidden></label>${deskState === 'available' ? '<button class="ghost" data-act="install">Masaüstü uygulaması olarak yükle</button>' : ''}</div>
-  <p class="note">${cdb ? 'Hesabında kayıtlı bir oyun varsa otomatik yüklenir.' : capsReady ? 'İlerlemen bu tarayıcıda saklanır; istersen kayıt dosyası da indirebilirsin.' : 'Kayıtlı oyun aranıyor…'}</p></div>
+  <div class="row"><button class="btn" data-act="start">İşe başla</button>${deskState === 'available' ? '<button class="ghost" data-act="install">Masaüstü uygulaması olarak yükle</button>' : ''}</div>
+  <p class="note">${cdb ? 'Hesabında kayıtlı bir oyun varsa otomatik yüklenir.' : capsReady ? 'İlerlemen bu tarayıcıda saklanır.' : 'Kayıtlı oyun aranıyor…'}</p></div>
   <p class="note">Şirketler, kişiler ve rakamlar kurgusaldır.</p></div>`;
 }
 
