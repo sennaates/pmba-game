@@ -17,7 +17,7 @@ const RATE = { net: 9000, dev: 9500, qa: 8000, sales: 8500, mkt: 7000, pre: 1000
 const rateOf = p => RATE[p.role] * (p.lvl === 'Junior' ? 0.6 : p.lvl === 'Kıdemli' ? 1.3 : 1);
 const FIXED = { sdwan: { amt: 3100000, day: 20, t: 'SD-WAN cihazları ve lisans alımı' }, nac: { amt: 350000, day: 12, t: 'POC lisansları' }, izl: { amt: 150000, day: 6, t: 'Sunucu ve lisanslar' } };
 const dBud = x => x.e * 9000 * 1.2;
-const BAC = p => G.otasks.filter(x => x.p === p).reduce((a, x) => a + dBud(x), 0) + FIXED[p].amt;
+const BAC = p => G.otasks.filter(x => x.p === p).reduce((a, x) => a + dBud(x), 0) + FIXED[p].amt + ((S.office.reserve || {})[p] || 0);
 if (!G._scaled) { G._scaled = 1; G.otasks.forEach(x => { x.e = Math.round(x.e * 1.3 * 2) / 2; }); }
 const effE = x => (S.office && S.office.tasks[x.id].cutTo) || x.e;
 const SP_DAY = 0.8, FIB = [1, 2, 3, 5, 8, 13];
@@ -50,7 +50,18 @@ function feed(t) { S.office.feed.unshift({ at: `${dayLabel(S.day)} ${hhmm(S.min)
 const items = () => S.office.items;
 const myItems = id => items().filter(it => it.state !== 'done' && it.who.includes(id));
 const curSprint = () => S.office.sprint && !S.office.sprint.closed ? S.office.sprint : null;
-const workable = it => it.state !== 'done' && (!agileRole(it.r) || (curSprint() && curSprint().items.includes(it.id)));
+const depsOk = id => (OT(id).dep || []).every(d => { const x = OT(d), st = S.office.tasks[d]; return isOpen(x) && (st.done || st.prog >= 0.7 * effE(x)); });
+const depWait = id => (OT(id).dep || []).filter(d => { const x = OT(d), st = S.office.tasks[d]; return !(isOpen(x) && (st.done || st.prog >= 0.7 * effE(x))); }).map(d => OT(d).t);
+const workable = it => it.state !== 'done' && depsOk(it.d) && (!agileRole(it.r) || (curSprint() && curSprint().items.includes(it.id)));
+function critical() {
+  const O = S.office, memo = {}, succ = {}; G.otasks.forEach(x => (x.dep || []).forEach(d => { (succ[d] = succ[d] || []).push(x.id); }));
+  const rem = x => O.tasks[x.id].done ? 0 : Math.max(0, effE(x) - O.tasks[x.id].prog);
+  const L = id => memo[id] !== undefined ? memo[id] : (memo[id] = rem(OT(id)) + Math.max(0, ...(succ[id] || []).map(L)));
+  const crit = new Set();
+  G.projects.forEach(p => { const starts = G.otasks.filter(x => x.p === p.id && !O.tasks[x.id].done && !(x.dep || []).some(d => !O.tasks[d].done)); if (!starts.length) return;
+    let cur0 = starts.sort((a, b) => L(b.id) - L(a.id))[0].id; while (cur0) { crit.add(cur0); const nx = (succ[cur0] || []).filter(s => !O.tasks[s].done).sort((a, b) => L(b) - L(a))[0]; cur0 = nx; } });
+  return crit;
+}
 const wip = () => S.method === 'kanban' ? 1 : 2;
 const atDesk = p => S.min < 1080 || (p.ot === S.day && S.min < 1200);
 function spend(mins) { if (!S || !S.office) return; const from = S.min; S.min = Math.min(S.min + mins, 23 * 60 + 59); work(from, S.min); }
@@ -63,6 +74,7 @@ function speed(p, it, n) {
 function work(from, to) {
   const O = S.office; if (!O || to <= from) return;
   here().forEach(p => {
+    if (p.off > S.day) return;
     const end = p.ot === S.day ? 1200 : 1080;
     const s = Math.max(from, 540), e = Math.min(to, end); let hrs = Math.max(0, (e - s) / 60); if (!hrs) return;
     const tot = hrs; const busy = Math.min(hrs, O.busy[p.id] || 0); hrs -= busy; O.busy[p.id] = (O.busy[p.id] || 0) - busy;
@@ -101,10 +113,30 @@ function resolve() {
     if (it.w >= estDays(it) - 1e-6) {
       it.state = 'done'; it.doneAt = S.day; const who = it.who.slice(); it.who = [];
       const st = O.tasks[it.d];
+      defectCheck(it, who, st);
       if (!st.done && !items().some(o => o.d === it.d && o.state !== 'done')) { const x = OT(it.d), rem = Math.max(0.5, Math.round((x.e - st.prog) * (0.8 + Math.random() * 0.3) * 2) / 2); const nx = mkItem(x, `Ek iş: kalan kapsam · ${x.t}`, rem, 'Teslimatın kalan kısmı tamamlanır ve müşteri onaylar.'); feed(`${nm(who[0] || 'burak')}: “${it.t}” bitti ama “${x.t}” tahminden uzun sürüyor. Ekip ek iş açtı (${nx.est} ${nx.unit}).`); toast(`“${x.t}” tahminden uzun sürüyor, ek iş açıldı`); }
       else feed(`${who.map(w => nm(w).split(' ')[0]).join(', ')}: “${it.t}” tamamlandı.`);
     }
   });
+}
+function defectCheck(it, who, st) {
+  const O = S.office; if (it.rw || !['net', 'dev'].includes(it.r) || st.done) return;
+  let p = 0.1 + (who.some(w => O.en[w] < 40) ? 0.12 : 0) + (who.some(w => (mem(w) || {}).ot === S.day || ((mem(w) || {}).otCount || 0) >= 2) ? 0.08 : 0) - (O.mods.testenv ? 0.05 : 0) - (O.mods.trace ? 0.03 : 0) - (O.mods.triage ? 0.04 : 0);
+  p = Math.max(0.02, p * DF().bl); if (Math.random() >= p) return;
+  const x = OT(it.d), days = Math.max(0.5, Math.round(estDays(it) * (0.25 + Math.random() * 0.2) * 2) / 2);
+  const nx = mkItem(x, `Hata düzeltme · ${it.t.split(' · ')[0]}`, days, 'Hata giderilir, tekrar test edilir ve kök neden kayda geçer.'); nx.rw = 1;
+  st.prog = Math.max(0, st.prog - days);
+  O.defects = O.defects || {}; O.defects[x.p] = (O.defects[x.p] || 0) + 1; O.health[x.p] = clamp(O.health[x.p] - 1);
+  feed(`Kalite: “${it.t}” işinde hata bulundu, yeniden işleme (rework) kalemi açıldı (${days} gün).${who.some(w => O.en[w] < 40) ? ' Yorgun çalışmak hatayı artırıyor.' : ''}`);
+  if (x.p === 'sdwan' && O.defects.sdwan >= 3 && !S.dyn['dy:bug']) addDyn('dy:bug', 'elif', 'Kurulumlarda tekrar eden hatalar', `Merhaba,
+
+Son kurulumlarda üst üste konfigürasyon hataları çıktı ve depolarımız ikinci kez bakım penceresi beklemek zorunda kaldı. Kalite konusunda nasıl bir önlem alacaksınız?
+
+Elif`, [
+    { t: 'Kök neden analizi yap; konfigürasyon şablonuna otomatik doğrulama ve kurulum sonrası kontrol listesi ekle.', e: { z: -2, m: 3 }, h: 3, act: 'quality', f: 'Kök neden şablondaki eksik bir parametre çıktı. Doğrulama eklendi, hata oranı düştü ama bir hafta yavaşladınız.' },
+    { t: 'Hataları hızlıca yamala, müşteriye özür dile.', e: { m: 1 }, h: 1, f: 'Bu seferlik kapandı ama kök neden çözülmediği için hatalar sürebilir.' },
+    { t: 'Kurulumdan önce Melis’in her depoyu ayrıca test etmesini iste.', e: { z: -3, t: -2 }, h: 2, act: 'testgate', f: 'Hatalar sahaya inmeden yakalanıyor ama test darboğaz oldu.' }],
+    'Kalitesizliğin maliyeti (rework, ikinci bakım penceresi, güven kaybı) önlemenin maliyetinden genelde yüksektir.', { p: 'sdwan' });
 }
 function addItem(d, t, r, est, ac) {
   const O = S.office, x = OT(d); if (!x || !t.trim() || !(est > 0)) return null;
@@ -132,6 +164,7 @@ function assign(iid, pid) {
   const O = S.office, it = items().find(i => i.id === iid), p = mem(pid);
   if (!it || it.state === 'done' || !p) return;
   if (p.gone || p.from > S.day) { toast(nm(pid) + ' şu an ofiste değil.'); return; }
+  if (!depsOk(it.d)) { toast(`Bu iş öncül teslimatı bekliyor: ${depWait(it.d).join(', ')}. Öncül yüzde 70’e gelince başlayabilir.`); return; }
   if (!workable(it)) { toast(S.method === 'hybrid' || S.method === 'scrum' ? 'Bu iş henüz bir sprintte değil. Önce sprint planlamasına al.' : 'Bu iş şu an atanamaz.'); return; }
   if (it.who.includes(pid)) return;
   if (myItems(pid).length >= wip()) { toast(S.method === 'kanban' ? `Kanban WIP limiti: ${nm(pid)} aynı anda tek iş alabilir.` : `${nm(pid)} zaten iki işte. Önce birini al.`); return; }
@@ -176,6 +209,14 @@ function doAct(act, ctx) {
   if (act === 'rush' && ctx.t) { const x = OT(ctx.t), st = O.tasks[ctx.t]; st.prog = Math.min(x.e, st.prog + x.e * 0.25); O.ac[x.p] += x.e * 0.25 * 9000 * 1.5; here().filter(p => p.role === x.r).forEach(p => { O.en[p.id] = clamp(O.en[p.id] - 20); }); resolve(); }
   if (act === 'cut' && ctx.t) { const x = OT(ctx.t), st = O.tasks[ctx.t]; st.cutTo = Math.max(st.prog, x.e * 0.85); resolve(); }
   if (act === 'comp' && ctx.p) O.ac[ctx.p] += 40000;
+  if (act === 'quality') { O.mods.testenv = 1; O.mods.triage = 1; here().filter(p => p.role === 'net').forEach(p => { O.busy[p.id] = (O.busy[p.id] || 0) + 4; }); }
+  if (act === 'testgate') { O.mods.trace = 1; }
+  if (act === 'mediate' && ctx.a) { [ctx.a, ctx.b].forEach(id => { if (mem(id) && !mem(id).gone) { O.en[id] = clamp(O.en[id] + 10); O.busy[id] = (O.busy[id] || 0) + 1; } }); O.conflict = 0; spend(45); }
+  if (act === 'triage') { O.mods.triage = 1; O.conflict = 0; spend(20); }
+  if (act === 'ignore') { O.conflict = (O.conflict || 0) + 1; [ctx.a, ctx.b].forEach(id => { if (mem(id) && !mem(id).gone) O.en[id] = clamp(O.en[id] - 8); }); }
+  if (act === 'rest' && ctx.who) { const p = mem(ctx.who); if (p && !p.gone) { p.off = S.day + 3; O.en[p.id] = clamp(O.en[p.id] + 30); p.low = 0; p.quitAt = 0; items().forEach(it => { it.who = it.who.filter(w => w !== p.id); }); spend(30); } }
+  if (act === 'raise' && ctx.who) { const p = mem(ctx.who); if (p && !p.gone) { O.en[p.id] = clamp(O.en[p.id] + 25); p.low = 0; p.quitAt = 0; O.ac[G.projects[0].id] += 75000; p.raise = 1; } }
+  if (act === 'noact' && ctx.who) { const p = mem(ctx.who); if (p) p.quitAt = S.day + 3; }
   if (act === 'recover') S.recovery = S.day + 5;
   if (act === 'defend') { const avgH = Object.values(O.health).reduce((a, b) => a + b, 0) / 3; S.boss = clamp(S.boss + (avgH >= 55 ? 4 : -6)); if (avgH >= 55) { O.freeHire = 1; feed('Kemal Bey ek kaynak için onay verdi: bir işe alım bütçesiz.'); } }
 }
@@ -251,10 +292,57 @@ function endDay() {
   if (S.day % 5 === 0) bossCheck();
   Object.entries(S.dyn).forEach(([id, d]) => { if (d.kind === 'angry' && S.dec[id] === undefined && S.day >= d.deadline && !d.forced) { d.forced = 1; const p = lowest(); if (p) { fire(p.id, true); S.boss = clamp(S.boss + 4); S.mails.unshift({ id: id + '-f', from: 'kemal', subj: 'Kararı ben verdim', body: `Senden cevap gelmedi. ${nm(p.id)} ile yollarımızı ayırdım. Bir dahakine beklemeyeceğim.\n\nKemal`, at: dayLabel(S.day), read: false }); } } });
   if (S.recovery && S.day >= S.recovery) { const r = S.recovery; S.recovery = 0; if (S.boss < 40) { const p = lowest(); if (p) { fire(p.id, true); S.mails.unshift({ id: 'rec-' + r, from: 'kemal', subj: 'Kurtarma planı', body: `Bir hafta verdim ama tablo düzelmedi. ${nm(p.id)} ile yollarımızı ayırdım.\n\nKemal`, at: dayLabel(S.day), read: false }); } } else S.mails.unshift({ id: 'rec-' + r, from: 'kemal', subj: 'Kurtarma planı', body: 'Tablo toparlandı, teşekkürler. Böyle devam.\n\nKemal', at: dayLabel(S.day), read: false }); }
+  teamDyn();
   here().forEach(p => { p.ot = null; });
   const f = failCheck(); if (f) { S.failed = f; S.app = 'end'; }
   else if (!cur() && S.mi < LAST() && mday(mis(S.mi)) <= S.day) deliver();
   toast(`${dayLabel(S.day)} başladı · 09:00`);
+  save(); render();
+}
+function teamDyn() {
+  const O = S.office;
+  here().forEach(p => { if (p.off > S.day) O.en[p.id] = clamp(O.en[p.id] + 12); else if (p.off && p.off === S.day) feed(`${nm(p.id)} izinden döndü.`);
+    if (O.en[p.id] < 20 && !(p.off > S.day)) p.low = (p.low || 0) + 1; else p.low = 0;
+    if (p.low >= 3 && !p.quitAsk) { p.quitAsk = S.day; feed(`${nm(p.id)} son günlerde çok sessiz. LinkedIn profilinde “yeni fırsatlara açık” yazıyor.`);
+      addDyn('dy:quit-' + p.id, 'deniz', `${nm(p.id)} hakkında`, `Merhaba,
+
+${nm(p.id)} bugün bana işten ayrılmayı düşündüğünü söyledi. Uzun süredir çok yorgun ve iş yükünden şikâyetçi. Ne yapmayı düşünüyorsun?
+
+Deniz`, [
+        { t: 'Birebir görüş, iş yükünü azalt ve 3 gün izin ver.', e: { t: 3, z: -2 }, act: 'rest', f: `${nm(p.id)} dinlendiği için minnettar; dönünce enerjisi yerinde olacak, ama üç gün işleri boşta kaldı.` },
+        { t: 'Maaş artışı öner (projeye yaklaşık 75 bin TL ek maliyet).', e: { b: -3, t: 1 }, act: 'raise', f: 'Artış onu bir süre tuttu ama iş yükü aynı kaldıkça sorun geri gelebilir.' },
+        { t: 'Şu an zaman yok, proje bitince konuşuruz.', e: {}, act: 'noact', f: 'Bu cevap onu ikna etmedi.' }],
+        'Tükenmişlik sinyali erken yakalanırsa ucuz, geç yakalanırsa pahalıdır. Kişinin ihtiyacını dinlemeden çözüm seçme.', { who: p.id }); }
+    if (p.quitAt && S.day >= p.quitAt && O.en[p.id] < 50 && !p.gone) { p.gone = true; items().forEach(it => { it.who = it.who.filter(w => w !== p.id); }); apply({ t: -8 }); S.boss = clamp(S.boss - 3); feed(`${nm(p.id)} istifa etti. Ekip moralini ve işleri etkileyecek.`); toast(`${nm(p.id)} istifa etti`); }
+  });
+  const a = mem('can'), b = mem('melis');
+  if (a && b && !a.gone && !b.gone && S.day >= 8 && O.en.can < 65 && O.en.melis < 65 && S.day - (O.lastConf || -99) >= 15 && items().some(it => it.rw && it.r === 'dev')) {
+    O.lastConf = S.day; const id = 'dy:conf-' + S.day;
+    addDyn(id, 'zeynep', 'Can ve Melis arasında gerginlik', `Merhaba,
+
+Can ile Melis bugün hata raporları yüzünden ofiste tartıştı. Melis raporlarının ciddiye alınmadığını, Can ise raporların suçlayıcı yazıldığını söylüyor. Ekip de etkilendi.
+
+Zeynep`, [
+      { t: 'İkisiyle ayrı ayrı, sonra birlikte görüş; ortak bir çalışma anlaşması çıkarın.', e: { t: 4 }, act: 'mediate', f: 'Görüşme zaman aldı ama ikisi de dinlendiğini hissetti, ilişki toparlandı.' },
+      { t: 'Kural koy: standart hata raporu şablonu ve her sabah 10 dakikalık hata triage’ı.', e: { t: 2, k: 1 }, act: 'triage', f: 'Süreç netleşti, tartışmalar azaldı; hata düzeltme de hızlandı.' },
+      { t: 'Yetişkinler, kendi aralarında çözsünler.', e: { t: -4 }, act: 'ignore', f: 'Gerginlik sürdü; ikisinin de enerjisi düştü.' }],
+      'Çatışma çözümünde iş birliği ve problem çözme genelde kalıcıdır; görmezden gelmek ise geri döner.', { a: 'can', b: 'melis' }); }
+}
+function oneOnOne(id) {
+  const O = S.office, p = mem(id), wk = Math.floor(S.day / 5); if (!p || p.gone) return;
+  if (p.oo === wk) { toast(`${nm(id)} ile bu hafta zaten birebir yaptın.`); return; }
+  p.oo = wk; O.en[id] = clamp(O.en[id] + 12); if (p.low) p.low = Math.max(0, p.low - 1); O.menu = null; spend(30); apply({ t: 1 });
+  const en = O.en[id], mine = myItems(id), tr = (G.pers || {})[id] || '';
+  const say = en < 35 ? 'Açıkçası çok yoruldum. Biraz nefes almam lazım.' : !mine.length ? 'Son günlerde boşta kalıyorum, daha fazla sorumluluk almak isterim.' : mine.some(x => x.blocked) ? 'Engellerim çözülmeden ilerleyemiyorum, bu beni geriyor.' : p.junior ? 'Öğreniyorum ama mentorumla daha sık konuşabilsem iyi olur.' : 'İyiyim, işler yolunda. Takdir edilmek iyi hissettiriyor.';
+  O.oneLog = { p: id, t: say, tr }; feed(`${nm(id)} ile birebir: “${say}”`); save(); render();
+}
+function askReserve(pid) {
+  const O = S.office, e = evm(pid); O.reserve = O.reserve || {};
+  if (O.reserve[pid]) { toast('Bu proje için yönetim rezervi zaten kullanıldı.'); return; }
+  spend(30);
+  if (e.cpi < 0.97 && S.boss >= 45) { const amt = Math.round(BAC(pid) * 0.08 / 10000) * 10000; O.reserve[pid] = amt; S.boss = clamp(S.boss - 3); feed(`Kemal Bey yönetim rezervinden ${kTL(amt)} onayladı. Bütçe (BAC) güncellendi; bu bir baseline değişikliği, CR ile kayda geçmeli.`); toast('Ek bütçe onaylandı'); }
+  else if (e.cpi >= 0.97) { O.reserve[pid] = 0; S.boss = clamp(S.boss - 1); toast('Kemal Bey: “CPI zaten iyi, neden ek bütçe istiyorsun?”'); }
+  else { O.reserve[pid] = 0; S.boss = clamp(S.boss - 2); toast('Kemal Bey ek bütçeyi reddetti: “Önce tabloyu düzelt.”'); }
   save(); render();
 }
 function holdDaily() {
@@ -326,7 +414,7 @@ function vOffice() {
   const pf = O.pf || 'all';
   const epics = G.otasks.filter(x => isOpen(x) && !O.tasks[x.id].done && (pf === 'all' || x.p === pf));
   const card = it => { const pr = G.projects.find(p => p.id === OT(it.d).p), wk = workable(it);
-    return `<button class="tcard ${O.sel === it.id ? 'sel' : ''} ${wk ? '' : 'dim'}" draggable="${wk}" data-act="isel" data-i="${it.id}" style="border-left:5px solid ${pr.c}"><b>${esc(it.t)}</b><small>${esc(G.roles[it.r])} · ${it.est} ${it.unit}${it.sprint && sp && it.sprint === sp.n ? ` · Sprint ${sp.n}` : agileRole(it.r) ? ' · backlog' : ''}${it.who.length ? ' · ' + esc(it.who.map(w => nm(w).split(' ')[0]).join(', ')) : ''}</small>${it.blocked && it.seen ? `<small class="hi">Engel: ${esc(it.blocked)}</small>` : ''}</button>${sp && agileRole(it.r) && !sp.items.includes(it.id) && it.ac ? `<button class="ghost sm addsp" data-act="tosprint" data-i="${it.id}">Bu sprinte al</button>` : ''}`; };
+    return `<button class="tcard ${O.sel === it.id ? 'sel' : ''} ${wk ? '' : 'dim'}" draggable="${wk}" data-act="isel" data-i="${it.id}" style="border-left:5px solid ${pr.c}"><b>${esc(it.t)}</b><small>${esc(G.roles[it.r])} · ${it.est} ${it.unit}${!depsOk(it.d) ? ' · öncül bekleniyor' : ''}${it.rw ? ' · rework' : ''}${it.sprint && sp && it.sprint === sp.n ? ` · Sprint ${sp.n}` : agileRole(it.r) ? ' · backlog' : ''}${it.who.length ? ' · ' + esc(it.who.map(w => nm(w).split(' ')[0]).join(', ')) : ''}</small>${it.blocked && it.seen ? `<small class="hi">Engel: ${esc(it.blocked)}</small>` : ''}</button>${sp && agileRole(it.r) && !sp.items.includes(it.id) && it.ac ? `<button class="ghost sm addsp" data-act="tosprint" data-i="${it.id}">Bu sprinte al</button>` : ''}`; };
   const form = x => { const ag2 = agileRole(x.r);
     return `<form class="iform" data-d="${x.id}"><input name="t" value="${esc(x.t)}" aria-label="İş kalemi adı" required><div class="irow"><select name="r" aria-label="Rol">${Object.entries(G.roles).map(([k, v]) => `<option value="${k}" ${k === x.r ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
      ${ag2 ? `<select name="est" aria-label="Story point">${FIB.map(f => `<option value="${f}">${f} SP</option>`).join('')}</select>` : `<input name="est" type="number" min="0.5" step="0.5" value="2" aria-label="Tahmin (gün)"><span class="note">gün</span>`}</div>
@@ -337,16 +425,16 @@ function vOffice() {
      ${its.map(card).join('') || '<p class="note" style="margin:4px 0">Henüz iş kalemi yok.</p>'}
      ${O.form === x.id ? form(x) : `<div class="irow"><button class="ghost sm" data-act="iform" data-d="${x.id}">+ Ek iş ekle</button></div>`}</div>`; }).join('') || '<p class="note">Açık teslimat yok.</p>';
   const desks = O.team.map(p => {
-    const gone = p.gone, notYet = !gone && p.from > S.day, home = !gone && !notYet && !atDesk(p);
+    const gone = p.gone, notYet = !gone && p.from > S.day, home = !gone && !notYet && (!atDesk(p) || p.off > S.day);
     const mine = gone || notYet ? [] : myItems(p.id), en = O.en[p.id];
     const blocked = mine.some(x => x.blocked && x.seen);
     const st = gone || notYet || home ? 'gone' : blocked ? 'block' : !mine.filter(workable).length ? 'idle' : en < 30 ? 'tired' : 'work';
-    const lbl = gone ? 'Ayrıldı' : notYet ? `${dayLabel(p.from)} başlıyor` : home ? 'Mesai bitti' : { block: 'Engel var', idle: 'Boşta', tired: 'Yorgun', work: mine.length > 1 ? 'İki işte' : 'Çalışıyor' }[st] + (p.ot === S.day ? ' · fazla mesai' : '');
+    const lbl = gone ? 'Ayrıldı' : notYet ? `${dayLabel(p.from)} başlıyor` : home ? (p.off > S.day ? 'İzinde' : 'Mesai bitti') : { block: 'Engel var', idle: 'Boşta', tired: 'Yorgun', work: mine.length > 1 ? 'İki işte' : 'Çalışıyor' }[st] + (p.ot === S.day ? ' · fazla mesai' : '');
     const bub = { block: '!', tired: 'z z', idle: '…' }[st] || '';
     const mentees = here().filter(q => q.mentor === p.id);
     const chips = mine.map(x => { const pr = G.projects.find(q => q.id === OT(x.d).p);
-      return `<div class="chipt" style="border-left:4px solid ${pr.c}"><div class="ct"><span>${esc(x.t)}</span><button class="x" data-act="unas" data-i="${x.id}" data-p="${p.id}" aria-label="${esc(x.t)} işini ${esc(nm(p.id))} üzerinden al">×</button></div><span class="pb"><i style="width:${Math.min(100, Math.round(100 * x.w / estDays(x)))}%;background:${pr.c}"></i></span>${x.blocked && x.seen ? `<small class="hi">${esc(x.blocked)}</small><button class="ghost sm" data-act="unblock" data-i="${x.id}">Engeli çöz (30 dk)</button>` : ''}${p.role !== x.r ? '<small class="hi">Uzmanlık dışı, yarı hız</small>' : ''}${!workable(x) ? '<small class="hi">Sprintte değil, beklemede</small>' : ''}</div>`; }).join('');
-    const menu = O.menu === p.id && !gone && !notYet ? `<div class="dmenu">${p.junior ? `<label class="note">Mentor<select data-mentor="${p.id}"><option value="">Mentor yok</option>${here().filter(q => q.id !== p.id && q.role === p.role && !q.junior).map(q => `<option value="${q.id}" ${p.mentor === q.id ? 'selected' : ''}>${esc(nm(q.id))}</option>`).join('')}</select></label>` : ''}${S.min < 1080 && p.ot !== S.day ? `<button class="ghost sm" data-act="ot" data-p="${p.id}">Fazla mesai iste (20:00’ye kadar)</button>` : ''}<button class="ghost sm" data-act="fire" data-p="${p.id}">${O.fireAsk === p.id ? 'Emin misin? Tekrar tıkla' : 'İşten çıkar'}</button></div>` : '';
+      return `<div class="chipt" style="border-left:4px solid ${pr.c}"><div class="ct"><span>${esc(x.t)}</span><button class="x" data-act="unas" data-i="${x.id}" data-p="${p.id}" aria-label="${esc(x.t)} işini ${esc(nm(p.id))} üzerinden al">×</button></div><span class="pb"><i style="width:${Math.min(100, Math.round(100 * x.w / estDays(x)))}%;background:${pr.c}"></i></span>${x.blocked && x.seen ? `<small class="hi">${esc(x.blocked)}</small><button class="ghost sm" data-act="unblock" data-i="${x.id}">Engeli çöz (30 dk)</button>` : ''}${p.role !== x.r ? '<small class="hi">Uzmanlık dışı, yarı hız</small>' : ''}${!depsOk(x.d) ? `<small class="hi">Öncül bekleniyor: ${esc(depWait(x.d).join(', '))}</small>` : !workable(x) ? '<small class="hi">Sprintte değil, beklemede</small>' : ''}${x.rw ? '<small class="hi">Yeniden işleme</small>' : ''}</div>`; }).join('');
+    const menu = O.menu === p.id && !gone && !notYet ? `<div class="dmenu">${p.junior ? `<label class="note">Mentor<select data-mentor="${p.id}"><option value="">Mentor yok</option>${here().filter(q => q.id !== p.id && q.role === p.role && !q.junior).map(q => `<option value="${q.id}" ${p.mentor === q.id ? 'selected' : ''}>${esc(nm(q.id))}</option>`).join('')}</select></label>` : ''}<p class="note" style="margin:0 0 6px">${esc((G.pers || {})[p.id] || '')}</p><button class="ghost sm" data-act="oneone" data-p="${p.id}">${p.oo === Math.floor(S.day / 5) ? 'Bu hafta birebir yapıldı' : 'Birebir görüşme (30 dk)'}</button>${S.min < 1080 && p.ot !== S.day ? `<button class="ghost sm" data-act="ot" data-p="${p.id}">Fazla mesai iste (20:00’ye kadar)</button>` : ''}<button class="ghost sm" data-act="fire" data-p="${p.id}">${O.fireAsk === p.id ? 'Emin misin? Tekrar tıkla' : 'İşten çıkar'}</button></div>` : '';
     return `<div class="desk ${st} ${O.sel && st !== 'gone' ? 'target' : ''}" data-drop="${p.id}" data-act="desk" data-p="${p.id}"><div class="spw">${sprite(p, st)}${bub ? `<span class="bb ${st}">${bub}</span>` : ''}</div>
      <div class="dn"><b>${esc(nm(p.id))}</b>${gone ? '' : `<button class="x" data-act="dmenu" data-p="${p.id}" aria-label="${esc(nm(p.id))} seçenekleri">⋯</button>`}</div>
      <div class="dn"><span class="tag">${esc(G.roles[p.role])} · ${esc(p.lvl)}</span>${p.junior ? `<span class="tag cur">Eğitimde %${Math.round(p.skill * 100)}</span>` : ''}${mentees.length ? `<span class="tag">Mentor</span>` : ''}</div>
@@ -375,13 +463,13 @@ function vPlan() {
   ensureOffice(); const O = S.office, tab = O.ptab || 'gantt', ag = S.method === 'scrum' || S.method === 'hybrid';
   const tabs = `<div class="tabs">${PTABS.map(([k, v]) => `<button class="${tab === k ? 'on' : ''}" data-act="ptab" data-k="${k}">${k === 'sprint' && S.method === 'kanban' ? 'Akış' : v}</button>`).join('')}</div>`;
   let body = '';
-  if (tab === 'gantt') body = `<p class="sub">Açılmış teslimatların planlanan aralığı ve gerçekleşen ilerlemesi. Turuncu çizgi bugün.</p><div class="fig gfig"><svg id="gsv" aria-label="Gantt şeması"></svg></div>`;
+  if (tab === 'gantt') body = `<p class="sub">Açılmış teslimatların planlanan aralığı ve gerçekleşen ilerlemesi. Turuncu çizgi bugün; oklar bağımlılıkları (öncül yüzde 70’e gelince ardıl başlar), kırmızı kesik çerçeve kritik yolu gösterir. Kritik yoldaki bir gecikme proje bitişini doğrudan kaydırır.</p><div class="fig gfig"><svg id="gsv" aria-label="Gantt şeması"></svg></div>`;
   if (tab === 'evm') { const p = O.evp || 'sdwan', e = evm(p);
     body = `<p class="sub">Kazanılmış değer analizi: planlanan değer (PV), kazanılan değer (EV) ve gerçekleşen maliyet (AC). CPI = EV/AC, SPI = EV/PV; 1’in altı sapma demektir.</p>
     <div class="tabs sm">${G.projects.map(q => `<button class="${p === q.id ? 'on' : ''}" data-act="evp" data-k="${q.id}">${esc(q.s)}</button>`).join('')}</div>
     <div class="tiles">${[['BAC (bütçe)', kTL(e.bac)], ['PV', kTL(e.pv)], ['EV', kTL(e.ev)], ['AC', kTL(e.ac)], ['CPI', e.cpi.toFixed(2), e.cpi < 0.9], ['SPI', e.spi.toFixed(2), e.spi < 0.9], ['EAC (tahmini toplam)', kTL(e.eac), e.eac > e.bac * 1.05]].map(([a, b, bad]) => `<div class="tile2"><small>${a}</small><b class="${bad ? 'hi' : ''}">${b}</b></div>`).join('')}</div>
     <div class="lg"><span><i style="background:#9fb2c8"></i>PV</span><span><i style="background:#4fb3e8"></i>EV</span><span><i style="background:#ff7a1a"></i>AC</span></div><div class="fig"><svg id="esv" aria-label="S eğrisi"></svg></div>
-    <p class="note">Boşta bekleyen ekip maliyeti (genel gider): ${kTL(O.bench)}</p>`; }
+    <p class="note">Boşta bekleyen ekip maliyeti (genel gider): ${kTL(O.bench)}${(O.reserve || {})[p] ? ` · Yönetim rezervinden eklenen: ${kTL(O.reserve[p])}` : ''}</p>${(O.reserve || {})[p] === undefined ? `<div class="row"><button class="ghost" data-act="reserve" data-k="${p}">Yönetim rezervinden ek bütçe iste (Kemal Bey)</button></div><p class="note">Yönetim rezervi bilinmeyen riskler içindir; kullanmak baseline’ı değiştirir ve gerekçe ister. Proje başına bir kez.</p>` : ''}`; }
   if (tab === 'sprint') {
     if (S.method === 'kanban') { const dn = items().filter(it => it.state === 'done' && it.start !== undefined), ct = dn.length ? dn.reduce((a, it) => a + (it.doneAt - it.start + 1), 0) / dn.length : 0;
       body = `<p class="sub">Kanban akış metrikleri.</p><div class="tiles"><div class="tile2"><small>Devam eden iş (WIP)</small><b>${items().filter(it => it.state === 'doing').length}</b></div><div class="tile2"><small>Biten iş</small><b>${dn.length}</b></div><div class="tile2"><small>Ortalama çevrim süresi</small><b>${ct.toFixed(1)} gün</b></div><div class="tile2"><small>Haftalık çıktı</small><b>${(dn.length / Math.max(1, S.day / 5)).toFixed(1)} iş</b></div></div>`; }
@@ -404,9 +492,12 @@ function drawPlan() {
       const rows = G.otasks.filter(isOpen).sort((a, b) => G.projects.findIndex(p => p.id === a.p) - G.projects.findIndex(p => p.id === b.p) || a.u - b.u);
       const L = W < 560 ? 120 : 230, T = 26, rh = 26, x = d => L + (W - L - 10) * d / 60;
       for (let w = 0; w <= 12; w++) g += `<line x1="${x(w * 5)}" y1="${T - 6}" x2="${x(w * 5)}" y2="${T + rows.length * rh}" stroke="currentColor" opacity=".12"/>${w < 12 && (W > 560 || w % 2 === 0) ? `<text x="${x(w * 5) + 3}" y="14" font-size="11" fill="currentColor" opacity=".7">H${w + 1}</text>` : ''}`;
-      rows.forEach((r, i) => { const y = T + i * rh, pr = G.projects.find(p => p.id === r.p), st = O.tasks[r.id], late = !st.done && S.day > r.d, w = x(r.d + 1) - x(r.u);
+      const crit = critical(), ri = {}; rows.forEach((r, i) => { ri[r.id] = i; });
+      rows.forEach((r, i) => (r.dep || []).forEach(d => { if (ri[d] === undefined) return; const a = OT(d), y0 = T + ri[d] * rh + 13, y1 = T + i * rh + 13, x0 = x(a.d + 1), x1 = x(r.u); g += `<path d="M${x0} ${y0} H${Math.max(x0 + 6, x1 - 6)} V${y1} H${x1}" fill="none" stroke="currentColor" opacity=".45" stroke-width="1.2" marker-end="url(#ga)"/>`; }));
+      g = '<defs><marker id="ga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" opacity=".6"/></marker></defs>' + g;
+      rows.forEach((r, i) => { const y = T + i * rh, pr = G.projects.find(p => p.id === r.p), st = O.tasks[r.id], late = !st.done && S.day > r.d, w = x(r.d + 1) - x(r.u), cr = crit.has(r.id);
         const lab = r.t.length > (W < 560 ? 14 : 30) ? r.t.slice(0, W < 560 ? 13 : 29) + '…' : r.t;
-        g += `<text x="4" y="${y + 17}" font-size="12" fill="currentColor">${esc(lab)}</text><rect x="${x(r.u)}" y="${y + 5}" width="${w}" height="16" rx="4" fill="${pr.c}" opacity=".22" ${late ? 'stroke="#e5484d" stroke-width="2"' : ''}/><rect x="${x(r.u)}" y="${y + 5}" width="${w * Math.min(1, st.prog / r.e)}" height="16" rx="4" fill="${pr.c}"/>`; });
+        g += `<text x="4" y="${y + 17}" font-size="12" fill="currentColor">${esc(lab)}</text><rect x="${x(r.u)}" y="${y + 5}" width="${w}" height="16" rx="4" fill="${pr.c}" opacity=".22" ${late ? 'stroke="#e5484d" stroke-width="2"' : ''}/>${cr ? `<rect x="${x(r.u) - 2}" y="${y + 3}" width="${w + 4}" height="20" rx="5" fill="none" stroke="#e5484d" stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}<rect x="${x(r.u)}" y="${y + 5}" width="${w * Math.min(1, st.prog / r.e)}" height="16" rx="4" fill="${pr.c}"/>`; });
       const tx = x(S.day + (S.min - 540) / 540); g += `<line x1="${tx}" y1="${T - 8}" x2="${tx}" y2="${T + rows.length * rh}" stroke="#ff7a1a" stroke-width="2"/>`;
       svg.parentElement.style.height = (T + rows.length * rh + 10) + 'px';
     } else if (svg.id === 'esv') {

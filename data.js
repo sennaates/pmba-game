@@ -51,19 +51,19 @@ const otasks = [
   { id: 's1', p: 'sdwan', t: 'Konfigürasyon şablonları', r: 'net', e: 8, u: 5, d: 18 },
   { id: 's2', p: 'sdwan', t: 'Kurulum otomasyonu scriptleri', r: 'dev', e: 12, u: 8, d: 24 },
   { id: 's3', p: 'sdwan', t: 'Pilot test senaryoları', r: 'qa', e: 6, u: 12, d: 24 },
-  { id: 's4', p: 'sdwan', t: 'Dalga kurulumları (saha)', r: 'net', e: 18, u: 26, d: 48 },
-  { id: 's5', p: 'sdwan', t: 'UAT test koşumu', r: 'qa', e: 6, u: 44, d: 52 },
+  { id: 's4', p: 'sdwan', t: 'Dalga kurulumları (saha)', r: 'net', e: 18, u: 26, d: 48, dep: ['s1', 's2'] },
+  { id: 's5', p: 'sdwan', t: 'UAT test koşumu', r: 'qa', e: 6, u: 44, d: 52, dep: ['s3', 's4'] },
   { id: 'n1', p: 'nac', t: 'Teklif dokümanı ve fiyatlama', r: 'sales', e: 4, u: 0, d: 5 },
   { id: 'n2', p: 'nac', t: 'NAC çözüm tasarımı', r: 'pre', e: 6, u: 3, d: 12 },
-  { id: 'n3', p: 'nac', t: 'POC kurulumu (hastane)', r: 'net', e: 8, u: 12, d: 26 },
-  { id: 'n4', p: 'nac', t: 'POC test raporu', r: 'qa', e: 5, u: 22, d: 32 },
-  { id: 'n5', p: 'nac', t: 'Satış kapanışı ve sözleşme', r: 'sales', e: 5, u: 30, d: 42 },
+  { id: 'n3', p: 'nac', t: 'POC kurulumu (hastane)', r: 'net', e: 8, u: 12, d: 26, dep: ['n2'] },
+  { id: 'n4', p: 'nac', t: 'POC test raporu', r: 'qa', e: 5, u: 22, d: 32, dep: ['n3'] },
+  { id: 'n5', p: 'nac', t: 'Satış kapanışı ve sözleşme', r: 'sales', e: 5, u: 30, d: 42, dep: ['n4'] },
   { id: 'i1', p: 'izl', t: 'Backend API geliştirme', r: 'dev', e: 14, u: 6, d: 30 },
-  { id: 'i2', p: 'izl', t: 'Dashboard arayüzü', r: 'dev', e: 12, u: 18, d: 40 },
+  { id: 'i2', p: 'izl', t: 'Dashboard arayüzü', r: 'dev', e: 12, u: 18, d: 40, dep: ['i1'] },
   { id: 'i5', p: 'izl', t: 'Belediye fuarı stand ve broşür', r: 'mkt', e: 5, u: 15, d: 28 },
-  { id: 'i3', p: 'izl', t: 'Entegrasyon testleri', r: 'qa', e: 7, u: 34, d: 46 },
-  { id: 'i7', p: 'izl', t: 'Kullanıcı eğitim dokümanı', r: 'pre', e: 5, u: 38, d: 52 },
-  { id: 'i4', p: 'izl', t: 'Lansman duyurusu ve demo videosu', r: 'mkt', e: 5, u: 40, d: 54 },
+  { id: 'i3', p: 'izl', t: 'Entegrasyon testleri', r: 'qa', e: 7, u: 34, d: 46, dep: ['i1', 'i2'] },
+  { id: 'i7', p: 'izl', t: 'Kullanıcı eğitim dokümanı', r: 'pre', e: 5, u: 38, d: 52, dep: ['i2'] },
+  { id: 'i4', p: 'izl', t: 'Lansman duyurusu ve demo videosu', r: 'mkt', e: 5, u: 40, d: 54, dep: ['i2'] },
   { id: 'i6', p: 'izl', t: 'Bakım sözleşmesi yenileme', r: 'sales', e: 4, u: 46, d: 58 }
 ];
 const blockers = { net: ['Sahada erişim izni gelmedi', 'Lisans anahtarı bekleniyor', 'Müşteri bakım penceresini iptal etti'], dev: ['API dokümanı eksik', 'Test ortamına erişim yok', 'Gereksinimde belirsizlik var'], qa: ['Test ortamı hazır değil', 'Test verisi eksik'], sales: ['Müşteri satın alma birimi cevap vermiyor', 'İndirim onayı bekleniyor'], mkt: ['Müşteri logo kullanım onayı vermedi', 'Fuar standı ölçüleri gelmedi'], pre: ['Müşteriden mevcut topoloji gelmedi'] };
@@ -574,6 +574,7 @@ const concepts = {
   'dy:conf': ['PMBOK', 'Ekip yönetimi · çatışma çözüm teknikleri'],
   'dy:buy': ['PMBOK', 'Tedarik yönetimi · teklif toplama ve satın alma kararı'],
   'dy:quit': ['PMBOK', 'Ekip yönetimi · motivasyon ve elde tutma'],
+  'dy:reserve': ['PMBOK', 'Maliyet yönetimi · yönetim rezervi ve baseline değişikliği'],
   'dy:bug': ['PMBOK', 'Kalite maliyeti · uygunsuzluk maliyeti ve yeniden işleme']
 };
 const lanes = ['Depo personeli', 'Anadolu IT', 'SD-WAN sistemi', 'Ağyolu NOC', 'Operatör'];
@@ -587,9 +588,16 @@ const procRules = [
 ];
 const frs = [['FR-01', 'Depo ana hattı kesildiğinde 1 saniyenin altında yedek hatta geçiş'], ['FR-02', 'Failover sırasında WMS oturumları düşmez'], ['FR-03', 'Tüm cihazlar merkezden tek panelden izlenir'], ['FR-04', 'Gümrüklü depolarda ayrı ağ segmenti ve log saklama'], ['FR-05', 'Kurulum değişiklikleri yalnızca bakım penceresinde yapılır'], ['FR-06', 'WMS trafiği uygulama bazlı önceliklendirilir'], ['FR-07', 'Hat arızasında NOC’a otomatik alarm üretilir']];
 const uatc = [['UAT-01', 'Ana hattı fiziksel olarak kopar, yedek hatta geçiş süresini ölç', ['FR-01']], ['UAT-02', 'Hat koparken el terminaliyle WMS’te sevkiyat işlemi yap', ['FR-01', 'FR-02']], ['UAT-03', 'Merkez panelinden 45 deponun durumunu görüntüle', ['FR-03']], ['UAT-04', 'Gümrüklü depoda segment ayrımını ve log kaydını doğrula', ['FR-04']], ['UAT-05', 'Hat yük altındayken WMS gecikmesini ölç', ['FR-06']], ['UAT-06', 'Hat arızasında NOC ekranında alarm oluştuğunu kontrol et', ['FR-07']], ['UAT-07', 'Değişiklik kayıtlarını bakım penceresi takvimiyle karşılaştır', ['FR-05']]];
+const pers = {
+  burak: 'Lider ruhlu; söz verdiği tarihe sadık ama işi devretmekte zorlanır.', emre: 'Sakin ve titiz; yoğunlukta sesini çıkarmaz, yorulduğunu geç fark ettirir.',
+  zeynep: 'Hızlı ve yaratıcı; belirsizlikten sıkılır, net hedef ister.', can: 'Mükemmeliyetçi; kodu hakkında eleştiriye hassastır.',
+  melis: 'Doğrudan konuşur; hata raporlarını sert bir dille yazabilir.', ozan: 'Müşteriyle arası iyi; teknik detayda dağılabilir.',
+  ayse: 'Rekabetçi; hedef odaklı, iç toplantılardan sıkılır.', deren: 'Yaratıcı; geri bildirim ve takdir bekler.',
+  ece: 'Hevesli ve öğrenmeye açık.', berk: 'Kendinden emin; bazen soru sormadan ilerler.', nil: 'Disiplinli ve düzenli.', tolga: 'Deneyimli ve rahat; rutinden sıkılır.', selim: 'İlişki odaklı; müşteriyle iyi anlaşır.'
+};
 const scenarios = {
   sdwan: { id: 'sdwan', title: 'SD-WAN dönüşümü', proj: 'Anadolu Lojistik · SD-WAN', len: '12 hafta · yaklaşık 3–4 saat', desc: '45 depoyu MPLS’ten SD-WAN’a taşı; ekip ofisinde iki proje daha yürüt. Tüm özellikler: canlı toplantılar, sprintler, EVM, faz kapıları.', missions, events },
   sdwanShort: { id: 'sdwanShort', title: 'SD-WAN · Kickoff haftası', proj: 'Anadolu Lojistik · SD-WAN', len: '1 hafta · yaklaşık 20–30 dakika', desc: 'Projenin ilk haftası: atama, metodoloji, kickoff toplantısı, tutanak, başlatma belgesi, RACI ve Kapı 1. Kısa bir deneme için.', missions, events, limitId: 'm8', short: true }
 };
-return { chars, phases, refs, docs, meetings, raci, risks, missions, events, roles, team, projects, otasks, blockers, candidates, customers, scenarios, concepts, lanes, procRules, frs, uatc };
+return { chars, phases, refs, docs, meetings, raci, risks, missions, events, roles, team, projects, otasks, blockers, candidates, customers, scenarios, concepts, lanes, procRules, frs, uatc, pers };
 })();

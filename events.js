@@ -40,6 +40,8 @@ document.addEventListener('click', e => {
   else if (a === 'plan') { S.office.plan = !S.office.plan; render(); }
   else if (a === 'sprint') { const ids = [...document.querySelectorAll('.spi:checked')].map(c => c.value); if (!ids.length) { toast('Sprinte en az bir iş al.'); return; } startSprint(ids, ($('#sgoal') || {}).value); }
   else if (a === 'hour') { spend(60); save(); render(); }
+  else if (a === 'oneone') oneOnOne(b.dataset.p);
+  else if (a === 'reserve') askReserve(b.dataset.k);
   else if (a === 'ot') { const p = mem(b.dataset.p); p.ot = S.day; S.office.menu = null; feed(`${nm(p.id)} bugün 20:00’ye kadar kalacak.`); spend(5); save(); render(); }
   else if (a === 'ptab') { S.office.ptab = b.dataset.k; render(); }
   else if (a === 'evp') { S.office.evp = b.dataset.k; render(); }
