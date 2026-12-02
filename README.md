@@ -9,6 +9,12 @@ Proje yöneticisi ve iş analisti rolünü oynadığın, tarayıcıda çalışan
 - **PMO standardına uygun dokümanlar:** Kickoff tutanağı, Proje Başlatma Belgesi, RACI matrisi, gereksinim dokümanı (ID ve MoSCoW ile), risk kaydı (olasılık × etki), haftalık durum raporu (RAG), değişiklik talebi (CCB) ve öğrenilen dersler raporu. Her dokümanda doküman kontrol başlığı bulunuyor.
 - **Faz kapıları:** PMO müdürü üç faz kapısında zorunlu dokümanları inceliyor.
 - **Kararlar ve olaylar:** Kapsam kayması, efor tahmini, pilot sorunları, kaynak krizi ve rastgele bir olay kartı. Risk kaydına önceden yazılan riskler olay anında avantaj sağlıyor.
+- **Metodoloji seçimi:** Şelale, Scrum, Hibrit ya da Kanban. Seçim; daily standup, sprint review ve retrospektif, WIP limiti, değişikliklerin maliyeti ve faz kapılarının toleransı gibi kuralları değiştirir.
+- **Ekip ofisi ve portföy:** Piksel bir ofiste 8 kişilik ekip (network, yazılım, test, satış, pazarlama, presales). Aynı anda üç proje: SD-WAN, Şehir Hastanesi NAC POC’si ve Belediye ağ izleme portalı. İşleri sürükleyip bırakarak atarsın; enerji, uzmanlık, engeller ve son tarihler gerçek zamanlı işler.
+- **Gün gün akan takvim:** “Günü bitir” ile zaman ilerler. Görevler gününde gelir, geciken görev ve işler müşteriyi ve patronu etkiler. Geciken işlerde müşteri şikâyet eder, telafi yolunu sen seçersin.
+- **Patron:** Genel müdür her hafta tabloyu değerlendirir. Memnuniyeti düşerse kızar, ekipten birini çıkarabilir, çok düşerse seni projeden alır.
+- **İşe alım, işten çıkarma, mentorluk:** Junior ya da kıdemli aday alabilirsin; junior’lara mentor atarsan daha hızlı öğrenirler.
+- **Kesin doğru yok, başarısızlık var:** Kararların sonuçları bağlama ve biraz şansa göre değişir. Proje yarıda durdurulabilir ya da başarısız biter; sonunda post-mortem raporu çıkar.
 - **Proje sağlığı:** Kapsam, zaman, bütçe, müşteri memnuniyeti ve takım morali göstergeleri; oyun sonunda performans değerlendirmesi.
 
 ## Çalıştırma

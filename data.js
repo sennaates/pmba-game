@@ -8,8 +8,64 @@ const chars = {
   burak:  { n: 'Burak Aydın', r: 'Network Takım Lideri', c: '#6c7bd9', v: 'buttery' },
   zeynep: { n: 'Zeynep Arslan', r: 'Otomasyon Uzmanı', c: '#d0559a', v: 'airy' },
   ali:    { n: 'Ali Şahin', r: 'Satın Alma', c: '#8a6d5a', v: 'buttery' },
-  selin:  { n: 'Selin Koç', r: 'Yeni IT Müdürü · Anadolu Lojistik', c: '#2fa7a0', v: 'airy' }
+  selin:  { n: 'Selin Koç', r: 'Yeni IT Müdürü · Anadolu Lojistik', c: '#2fa7a0', v: 'airy' },
+  emre:   { n: 'Emre Tan', r: 'Network Mühendisi', c: '#4c8bd0' },
+  can:    { n: 'Can Öztürk', r: 'Yazılımcı', c: '#8e5bd6' },
+  melis:  { n: 'Melis Yurt', r: 'Test Uzmanı', c: '#26a69a' },
+  ayse:   { n: 'Ayşe Kurt', r: 'Satış Yöneticisi', c: '#e06b5a' },
+  deren:  { n: 'Deren Aksoy', r: 'Pazarlama Uzmanı', c: '#d9a21b' },
+  ozan:   { n: 'Ozan Çelik', r: 'Çözüm Mimarı (Presales)', c: '#5a9e4b' },
+  kemal:  { n: 'Kemal Ağyolu', r: 'Genel Müdür · Patronun', c: '#3d4b5c', v: 'rounded' },
+  leyla:  { n: 'Dr. Leyla Şen', r: 'BT Müdürü · Şehir Hastanesi', c: '#9b59b6' },
+  tarik:  { n: 'Tarık Aydemir', r: 'Bilgi İşlem Müdürü · Belediye', c: '#7f8c8d' },
+  ece:    { n: 'Ece Yalçın', r: 'Junior Yazılımcı', c: '#f06292' },
+  berk:   { n: 'Berk Demirel', r: 'Junior Network Mühendisi', c: '#5c6bc0' },
+  selim:  { n: 'Selim Ergin', r: 'Kıdemli Test Uzmanı', c: '#00897b' },
+  tolga:  { n: 'Tolga Er', r: 'Kıdemli Yazılımcı', c: '#6d4c41' },
+  nil:    { n: 'Nil Akar', r: 'Junior Test Uzmanı', c: '#ab47bc' }
 };
+const candidates = [
+  { id: 'ece', role: 'dev', h: '#3b2a22', lvl: 'Junior', skill: 0.4, cost: 4 },
+  { id: 'berk', role: 'net', h: '#1d1a17', lvl: 'Junior', skill: 0.4, cost: 4 },
+  { id: 'nil', role: 'qa', h: '#5a3a22', lvl: 'Junior', skill: 0.45, cost: 4 },
+  { id: 'tolga', role: 'dev', h: '#2b1d16', lvl: 'Kıdemli', skill: 0.95, cost: 10 },
+  { id: 'selim', role: 'qa', h: '#6b6b6b', lvl: 'Kıdemli', skill: 0.95, cost: 9 }
+];
+const customers = { sdwan: 'murat', nac: 'leyla', izl: 'tarik' };
+
+const roles = { net: 'Network', dev: 'Yazılım', qa: 'Test', sales: 'Satış', mkt: 'Pazarlama', pre: 'Presales' };
+const team = [
+  { id: 'burak', role: 'net', h: '#2b1d16' }, { id: 'emre', role: 'net', h: '#5a3a22' },
+  { id: 'zeynep', role: 'dev', h: '#7a2e1c' }, { id: 'can', role: 'dev', h: '#1d1a17' },
+  { id: 'melis', role: 'qa', h: '#c8923a' }, { id: 'ozan', role: 'pre', h: '#3b2a22' },
+  { id: 'ayse', role: 'sales', h: '#4a2516' }, { id: 'deren', role: 'mkt', h: '#e2b04a' }
+];
+const projects = [
+  { id: 'sdwan', n: 'Anadolu Lojistik · SD-WAN', s: 'SD-WAN', c: '#4fb3e8' },
+  { id: 'nac', n: 'Şehir Hastanesi · NAC POC', s: 'NAC POC', c: '#26a69a' },
+  { id: 'izl', n: 'Belediye · Ağ İzleme Portalı', s: 'İzleme Portalı', c: '#ff7a1a' }
+];
+// u: açıldığı gün, d: son gün, e: efor (kişi-gün). Günler 0'dan başlar, haftada 5 iş günü.
+const otasks = [
+  { id: 's1', p: 'sdwan', t: 'Konfigürasyon şablonları', r: 'net', e: 8, u: 5, d: 18 },
+  { id: 's2', p: 'sdwan', t: 'Kurulum otomasyonu scriptleri', r: 'dev', e: 12, u: 8, d: 24 },
+  { id: 's3', p: 'sdwan', t: 'Pilot test senaryoları', r: 'qa', e: 6, u: 12, d: 24 },
+  { id: 's4', p: 'sdwan', t: 'Dalga kurulumları (saha)', r: 'net', e: 18, u: 26, d: 48 },
+  { id: 's5', p: 'sdwan', t: 'UAT test koşumu', r: 'qa', e: 6, u: 44, d: 52 },
+  { id: 'n1', p: 'nac', t: 'Teklif dokümanı ve fiyatlama', r: 'sales', e: 4, u: 0, d: 5 },
+  { id: 'n2', p: 'nac', t: 'NAC çözüm tasarımı', r: 'pre', e: 6, u: 3, d: 12 },
+  { id: 'n3', p: 'nac', t: 'POC kurulumu (hastane)', r: 'net', e: 8, u: 12, d: 26 },
+  { id: 'n4', p: 'nac', t: 'POC test raporu', r: 'qa', e: 5, u: 22, d: 32 },
+  { id: 'n5', p: 'nac', t: 'Satış kapanışı ve sözleşme', r: 'sales', e: 5, u: 30, d: 42 },
+  { id: 'i1', p: 'izl', t: 'Backend API geliştirme', r: 'dev', e: 14, u: 6, d: 30 },
+  { id: 'i2', p: 'izl', t: 'Dashboard arayüzü', r: 'dev', e: 12, u: 18, d: 40 },
+  { id: 'i5', p: 'izl', t: 'Belediye fuarı stand ve broşür', r: 'mkt', e: 5, u: 15, d: 28 },
+  { id: 'i3', p: 'izl', t: 'Entegrasyon testleri', r: 'qa', e: 7, u: 34, d: 46 },
+  { id: 'i7', p: 'izl', t: 'Kullanıcı eğitim dokümanı', r: 'pre', e: 5, u: 38, d: 52 },
+  { id: 'i4', p: 'izl', t: 'Lansman duyurusu ve demo videosu', r: 'mkt', e: 5, u: 40, d: 54 },
+  { id: 'i6', p: 'izl', t: 'Bakım sözleşmesi yenileme', r: 'sales', e: 4, u: 46, d: 58 }
+];
+const blockers = { net: ['Sahada erişim izni gelmedi', 'Lisans anahtarı bekleniyor', 'Müşteri bakım penceresini iptal etti'], dev: ['API dokümanı eksik', 'Test ortamına erişim yok', 'Gereksinimde belirsizlik var'], qa: ['Test ortamı hazır değil', 'Test verisi eksik'], sales: ['Müşteri satın alma birimi cevap vermiyor', 'İndirim onayı bekleniyor'], mkt: ['Müşteri logo kullanım onayı vermedi', 'Fuar standı ölçüleri gelmedi'], pre: ['Müşteriden mevcut topoloji gelmedi'] };
 
 const phases = ['Başlatma', 'Analiz', 'Planlama', 'Yürütme', 'İzleme ve kontrol', 'Kapanış'];
 
@@ -297,10 +353,19 @@ const missions = [
 
 Anadolu Lojistik SD-WAN projesinde proje yöneticisi ve iş analisti olarak seni görevlendirdik. Teklif özetini ve PMO standardımızı ekte bulabilirsin. Lütfen ikisini de okumadan kickoff’a girme.
 
+Ayrıca ekip ofisinde iki projen daha var: Şehir Hastanesi NAC POC’si ve Belediye ağ izleme portalı. Ekibin; network, yazılım, test, satış, pazarlama ve presales tarafından 8 kişi. İşleri Ofis ekranından sen dağıtacaksın. Takvim gün gün ilerler: işini bitirdiğinde “Günü bitir” dersin. Görevlerin gününde gelir, geciktirirsen hem müşteri hem Kemal Bey fark eder.
+
 Bugün 14:00’te sponsorla kickoff var. Öncesinde gündemi hazırla. Başlatma fazının sonunda Kapı 1 incelemesini birlikte yapacağız; zorunlu dokümanlar standartta yazıyor.
 
 Kolay gelsin,
 Deniz`, ack: 'Okudum, projeyi üstleniyorum' },
+  { id: 'm1b', ph: 0, kind: 'chat', from: 'deniz', at: '1. hafta · Pzt 09:40', title: 'Metodoloji seçimi',
+    msgs: ['Bir de yöntemi konuşalım. Bu projede hem saha kurulumu var hem de otomasyon ve portal gibi yazılım işleri. Ekibin aynı anda NAC ve belediye işlerinde de çalışacak.', 'Hangi yaklaşımla ilerlemek istiyorsun? Karar senin, ama seçtiğin yöntem ekibin çalışma şeklini proje boyunca belirleyecek.'],
+    dec: dec({ tip: 'Metodolojinin tek bir doğrusu yok. Belirsizlik, değişiklik sıklığı, müşteri katılımı, sözleşme yapısı ve ekibin olgunluğuna göre seçilir. Bu projede saha işleri sıralı ve bağımlı, yazılım işleri ise değişime açık.', method: ['waterfall', 'scrum', 'hybrid', 'kanban'],
+      o: [{ t: 'Şelale (Waterfall): Fazlar sırayla ilerlesin, gereksinimler baştan dondurulsun, değişiklikler sıkı CR süreciyle yönetilsin.', e: { k: 4, t: -2 }, f: 'Kapsam ve dokümantasyon kontrolün güçlü olacak, PMO kapıları doğal olarak oturur. Ama sorunları geç fark edebilir, değişikliklere daha pahalı tepki verebilirsin. Daily yerine haftalık durum toplantısıyla ilerleyeceksin.' },
+          { t: 'Scrum: 2 haftalık sprintler, daily standup, her sprint sonunda müşteriye demo ve retrospektif.', e: { m: 3, k: -2 }, f: 'Görünürlük ve müşteri katılımı artacak, engelleri erken göreceksin. Ama saha kurulumları sprint kalıbına zor sığar ve PMO kapıları ile ritüeller arasında denge kurman gerekecek. Daily’leri aksatırsan ekip disiplini düşer.' },
+          { t: 'Hibrit: Ana çerçevede faz kapıları ve saha planı kalsın; yazılım ve test işleri sprintlerle, daily’lerle yürüsün.', e: { k: 2, z: -1, m: 1 }, f: 'İki dünyanın iyi yanlarını almaya çalışıyorsun. Ama iki ritmi birden yönetmek senin yükünü artırır: hem dokümanlar hem ritüeller eksiksiz olmalı.' },
+          { t: 'Kanban: Sabit sprint yok; iş akışı panoda görünür olsun, kişi başı devam eden iş sınırlansın (WIP limiti), işler bittikçe yenisi çekilsin.', e: { t: 3, k: -2 }, f: 'Ekip daha az yorulur, akış sürekli olur. Ama müşteriye düzenli demo ritmi olmadığı için beklenti yönetimini sen ayrıca kurmalısın. WIP limiti nedeniyle kişi başı tek iş verebileceksin.' }] }) },
   { id: 'm2', ph: 0, kind: 'agenda', at: '1. hafta · Pzt 10:30', title: 'Kickoff gündemini hazırla',
     items: [
       { t: 'Tanışma, roller ve karar yetkileri', good: 1 }, { t: 'Projenin amacı, hedefler ve başarı kriterleri', good: 1 },
@@ -419,5 +484,5 @@ Elif`,
           { t: '(Onu atlayıp doğrudan sponsora şikâyet et.)', e: { m: -12 }, f: 'Yeni IT müdürüyle kötü bir başlangıç yaptın.' }] }) }
 ];
 
-return { chars, phases, refs, docs, meetings, raci, risks, missions, events };
+return { chars, phases, refs, docs, meetings, raci, risks, missions, events, roles, team, projects, otasks, blockers, candidates, customers };
 })();
