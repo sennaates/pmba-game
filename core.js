@@ -11,14 +11,14 @@ const ICO = {
   board: 'M4 4h6v16H4zM14 4h6v10h-6z', office: 'M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5M9 11h.01M15 11h.01', plan: 'M3 5h8M3 10h12M7 15h10M11 20h10', mail: 'M3 6h18v12H3zM3 7l9 6 9-6', chat: 'M4 5h16v11H9l-5 4z',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5', meet: 'M3 7h12v10H3zM15 11l6-4v10l-6-4', docs: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
   report: 'M5 20V11M11 20V5M17 20v-6M3 20h18', mic: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
-  send: 'M4 12l16-8-6 16-3-7z', clip: 'M8 12l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l7-7'
+  x: 'M6 6l12 12M18 6L6 18', send: 'M4 12l16-8-6 16-3-7z', clip: 'M8 12l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l7-7'
 };
 const ico = (k, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
 const av = (k, s = 40) => { const c = (G.chars[k] || {}).c || '#888'; return `<svg class="av" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="${c}" opacity=".22"/><path d="M12 60c2-13 10-19 20-19s18 6 20 19z" fill="${c}"/><circle cx="32" cy="26" r="11" fill="#f0c7a2"/><path d="M21 25c0-8 5-12 11-12s11 4 11 12c-3-4-7-5-11-5s-8 1-11 5z" fill="#3b2a22"/></svg>`; };
 const nm = k => k === 'me' ? (S && S.name) || 'Sen' : (G.chars[k] || {}).n || k;
 
 let S = null, sample = null, tts = null, dict = null, cdb = null, uid = null, desk = null, dl = null, cloud = { state: '', at: 0, busy: false, again: false, t: 0 }, deskState = '', capsReady = false, busy = false, evalBusy = false, saveT = 0;
-const save = () => { if (!S) return; S.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} cloudSoon(); };
+const save = () => { if (!S) return; S.savedAt = Date.now(); S.mid = (G.missions[S.mi] || {}).id || 'end'; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} cloudSoon(); };
 function packState() { let j = JSON.stringify(S); if (j.length > 240000) { const c = JSON.parse(j); Object.values(c.meets || {}).forEach(m => { if (m.tr) m.tr = m.tr.slice(-30); }); if (c.office) c.office.feed = c.office.feed.slice(0, 15); c.mails = (c.mails || []).slice(0, 40); j = JSON.stringify(c); } return j; }
 function cloudSoon() { if (!cdb || !uid) return; clearTimeout(cloud.t); cloud.t = setTimeout(cloudPush, 2500); }
 async function cloudPush() {
@@ -56,6 +56,7 @@ const saveCard = () => `<div class="card savec"><h3 style="font-size:17px;margin
 const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 400); };
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+const DOCK = ['doc', 'agenda', 'raci', 'risk', 'proc', 'trace'];
 const LAST = () => (S && S.limit) || G.missions.length;
 const DIFF = { kolay: { n: 'Kolay', sp: 1.15, cap: 4, neg: 0.8, bl: 0.6, ai: 'Müşteri karakterleri iş birliğine açık ve sabırlı; oyuncu konuya yaklaştığında bilgiyi verir.' }, normal: { n: 'Gerçekçi', sp: 1, cap: 3, neg: 1, bl: 1, ai: '' }, zor: { n: 'Zor', sp: 0.88, cap: 2, neg: 1.25, bl: 1.4, ai: 'Müşteri karakterleri sabırsız ve talepkâr; bilgiyi ancak çok net sorulduğunda verir, muğlak cevaplara itiraz eder ve süreyi sıkı tutar.' } };
 const DF = () => DIFF[(S && S.diff) || 'normal'];
@@ -63,6 +64,7 @@ const OLD_IDS = ['m1','m1b','m2','m3','m4','m5','m6','m7','m8','m9','m10','m11',
 const VARS = { budget: ['4,0', '4,2', '4,5'], yk: ['Mart sonundaki', 'Nisan ortasındaki'], win: ['Pazar 00:00–06:00', 'Cumartesi 22:00–04:00'], trait: ['', 'Toplantıda sık sık telefonuna bakar ve sabırsızlanır.', 'Rakamlara çok önem verir; her söylenen sayıyı not alır ve sonra tekrar sorar.', 'İlişki odaklıdır; önce biraz sohbet etmeyi sever, güven duyduğunda açılır.'] };
 function varText(t) { const v = S && S.var; if (!v || !t) return t; return t.replace(/4,2 milyon TL/g, v.budget + ' milyon TL').replace(/Mart sonundaki/g, v.yk).replace(/Pazar 00:00–06:00/g, v.win); }
 function setScen() { const sc = G.scenarios[(S && S.scen) || 'sdwan'] || G.scenarios.sdwan; G.missions = sc.missions; G.events = sc.events || []; if (S) { S.limit = sc.limitId ? G.missions.findIndex(m => m.id === sc.limitId) + 1 : 0;
+    if (S.mv && S.mid) { const cur0 = G.missions[S.mi]; const want = S.mid === 'end' ? G.missions.length : G.missions.findIndex(m => m.id === S.mid); if (want >= 0 && (!cur0 || cur0.id !== S.mid) && want !== S.mi) { if (S.dlv === S.mi) S.dlv = want; S.mi = want; } }
     if (!S.mv) { if (S.mi > 0 && OLD_IDS[S.mi]) { const nmi = G.missions.findIndex(m => m.id === OLD_IDS[S.mi]); if (S.dlv === S.mi) S.dlv = nmi; S.mi = nmi; } else if (S.mi >= OLD_IDS.length) { if (S.dlv === S.mi) S.dlv = G.missions.length; S.mi = G.missions.length; } S.mv = 2; }
     if (!S.var) { const pick = a => a[Math.floor(Math.random() * a.length)]; S.var = { budget: pick(VARS.budget), yk: pick(VARS.yk), win: pick(VARS.win), trait: pick(VARS.trait) }; } }
   return sc; }
@@ -113,7 +115,7 @@ function failCheck() {
 }
 function complete(note) {
   const m = cur(); if (!m) return;
-  const cst = { mail: 15, chat: 15, agenda: 30, doc: 90, raci: 40, risk: 60, gate: 30, meet: 0 }[m.kind]; spend(cst === undefined ? 15 : cst);
+  const cst = { mail: 15, chat: 15, agenda: 30, doc: 90, raci: 40, risk: 60, proc: 60, trace: 40, gate: 30, meet: 0 }[m.kind]; spend(cst === undefined ? 15 : cst);
   S.log.unshift({ at: m.at, t: m.title, c: note || (S.dec[m.id] !== undefined && m.dec ? m.dec.o[S.dec[m.id]].t : '') });
   S.mi++;
   const f = failCheck(); if (f) { S.failed = f; S.app = 'end'; save(); render(); return; }
@@ -123,7 +125,7 @@ function complete(note) {
   save(); render();
   $('#view').scrollTop = 0;
 }
-const fileName = k => ({ charter: 'Proje Başlatma Belgesi', minutes: 'Kickoff tutanağı', raci: 'RACI matrisi', reqs: 'Gereksinim dokümanı', risk: 'Risk kaydı', wbs: 'İş kırılımı ve dalga planı', cr: 'Değişiklik talebi (CR)', lessons: 'Öğrenilen dersler raporu', uat: 'UAT senaryoları ve kabul tutanağı', status: 'Haftalık durum raporu', paydas: 'Paydaş kaydı', plan: 'Proje planı (iş kırılımı)' }[k] || k);
+const fileName = k => ({ stories: 'Kullanıcı hikâyeleri', proc: 'Süreç modeli (hedef süreç)', trace: 'İzlenebilirlik matrisi', charter: 'Proje Başlatma Belgesi', minutes: 'Kickoff tutanağı', raci: 'RACI matrisi', reqs: 'Gereksinim dokümanı', risk: 'Risk kaydı', wbs: 'İş kırılımı ve dalga planı', cr: 'Değişiklik talebi (CR)', lessons: 'Öğrenilen dersler raporu', uat: 'UAT senaryoları ve kabul tutanağı', status: 'Haftalık durum raporu', paydas: 'Paydaş kaydı', plan: 'Proje planı (iş kırılımı)' }[k] || k);
 
 /* ---------- rendering ---------- */
 function render() {
@@ -131,7 +133,7 @@ function render() {
   if (!S) { $('#eod').hidden = true; rail.innerHTML = ''; $('#mini').innerHTML = ''; $('#clock').textContent = '—'; $('#phase').textContent = 'Ofise hoş geldin'; $('#view').innerHTML = vWelcome(); return; }
   ensureOffice(); const m = cur(), unreadMail = S.mails.filter(x => !x.read).length, unreadChat = Object.values(S.unread).filter(Boolean).length;
   ensureOffice(); const offN = G.otasks.filter(x => isOpen(x) && !S.office.tasks[x.id].done && !items().some(it => it.d === x.id && it.state !== 'done')).length + items().filter(it => it.blocked && it.seen && it.state !== 'done').length + (curSprint() || !(S.method === 'scrum' || S.method === 'hybrid') ? 0 : 1);
-  const dot = { office: offN, mail: unreadMail, chat: unreadChat, meet: m && m.kind === 'meet' ? '!' : 0, docs: m && ['doc', 'agenda', 'raci', 'risk'].includes(m.kind) ? '!' : 0 };
+  const dot = { office: offN, mail: unreadMail, chat: unreadChat, meet: m && m.kind === 'meet' ? '!' : 0, docs: m && DOCK.includes(m.kind) ? '!' : 0 };
   rail.innerHTML = APPS.map(([k, t]) => `<button data-act="app" data-k="${k}" class="${S.app === k ? 'on' : ''}" aria-label="${t}">${ico(k)}<span>${t}</span>${dot[k] ? `<span class="badge">${dot[k]}</span>` : ''}</button>`).join('');
   $('#mini').innerHTML = Object.keys(MS).map(k => `<div><span>${MS[k]}</span><s><i class="${S.v[k] < 45 ? 'low' : ''}" style="width:${S.v[k]}%"></i></s></div>`).join('') + `<div><span>Patron</span><s><i class="${S.boss < 45 ? 'low' : ''}" style="width:${S.boss}%"></i></s></div>`;
   $('#clock').textContent = `${dayLabel(S.day)} · ${hhmm(S.min)}`; $('#eod').hidden = !!S.failed || S.mi >= LAST(); $('#projname').textContent = setScen().proj;
@@ -170,7 +172,7 @@ function vBoard() {
    <div class="col"><h3>Tamamlandı <span>${done.length}</span></h3>${done.map(i => { const x = mis(i); return `<button class="tk" data-act="open" data-i="${i}"><small>${esc(x.at)} · ${kindName(x.kind)}</small><b>${esc(x.title)}</b></button>`; }).join('')}</div>
   </div></div>`;
 }
-const kindName = k => ({ mail: 'E-posta', chat: 'Sohbet', meet: 'Toplantı', doc: 'Doküman', agenda: 'Doküman', raci: 'Doküman', risk: 'Doküman', gate: 'Faz kapısı', event: 'Olay' }[k] || '');
+const kindName = k => ({ mail: 'E-posta', chat: 'Sohbet', meet: 'Toplantı', doc: 'Doküman', agenda: 'Doküman', raci: 'Doküman', risk: 'Doküman', proc: 'Doküman', trace: 'Doküman', gate: 'Faz kapısı', event: 'Olay' }[k] || '');
 function openMission(i) {
   const m = mis(i); if (!m) return;
   if (m.kind === 'mail' || m.kind === 'gate') { S.app = 'mail'; S.selMail = m.id; markRead(m.id); }

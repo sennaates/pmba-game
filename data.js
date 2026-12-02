@@ -172,6 +172,30 @@ Açık konular ve riskler:
 10. Onay:
 `,
     criteria: ['Doküman kontrol başlığı', 'Hedefler ölçülebilir (ör. %30 hat maliyeti tasarrufu)', 'Kapsam dahil/hariç açık ve teklifle tutarlı', 'Kilometre taşları gerçekçi; 3 ay beklentisi ile 5 aylık teklif arasındaki fark yönetilmiş', 'Bütçe, kısıtlar (bakım penceresi, MPLS sözleşme bitişi vb.) ve riskler yazılmış', 'Karar yetkileri ve onay alanı var'] },
+  stories: { key: 'stories', name: 'Kullanıcı hikâyeleri ve kabul kriterleri', meet: 'req', reviewer: 'elif',
+    template: ctrl('KH-001', 'Kullanıcı Hikâyeleri') +
+`
+Epik:
+
+US-01
+Rol (… olarak):
+İstek (… istiyorum ki):
+Fayda (böylece …):
+Kabul kriterleri
+  Senaryo 1 · Verilen: … / Olduğunda: … / O zaman: …
+Öncelik (MoSCoW) · Tahmin (SP):
+İlgili gereksinim: FR-
+
+US-02
+Rol (… olarak):
+İstek (… istiyorum ki):
+Fayda (böylece …):
+Kabul kriterleri
+  Senaryo 1 · Verilen: … / Olduğunda: … / O zaman: …
+Öncelik (MoSCoW) · Tahmin (SP):
+İlgili gereksinim: FR-
+`,
+    criteria: ['Doküman kontrol başlığı', 'Hikâyeler rol / istek / fayda yapısında', 'INVEST: bağımsız, küçük ve test edilebilir hikâyeler', 'Her hikâyede Verilen/Olduğunda/O zaman (Given/When/Then) kabul kriteri', 'Hikâyeler gereksinim ID’lerine bağlanmış', 'Depo operasyonu, IT ve güvenlik gibi farklı kullanıcı rolleri var'] },
   reqs: { key: 'reqs', name: 'Gereksinim dokümanı', meet: 'req', reviewer: 'elif',
     template: ctrl('GRK-001', 'İş ve Teknik Gereksinimler') +
 `
@@ -426,6 +450,8 @@ Deniz`, ack: 'Okudum, projeyi üstleniyorum' },
   { id: 'm8', ph: 0, kind: 'gate', gate: 1, at: '1. hafta · Cum 11:00', title: 'Kapı 1 · Başlatma fazı incelemesi', from: 'deniz', req: ['charter', 'minutes', 'raci'] },
   { id: 'm9', ph: 1, kind: 'meet', meet: 'req', at: '2. hafta · Çar 10:00', title: 'Gereksinim görüşmesi' },
   { id: 'm10', ph: 1, kind: 'doc', doc: 'reqs', at: '2. hafta · Per 09:00', title: 'Gereksinim dokümanını yaz' },
+  { id: 'm10b', ph: 1, kind: 'doc', doc: 'stories', at: '2. hafta · Per 14:00', title: 'Kullanıcı hikâyelerini yaz' },
+  { id: 'm10c', ph: 1, kind: 'proc', at: '2. hafta · Cum 10:00', title: 'Süreç modeli · Depo hat arızası (hedef süreç)' },
   { id: 'm11', ph: 1, kind: 'mail', at: '2. hafta · Per 16:40', title: 'Wi-Fi talebi', from: 'elif', subj: 'Ek talep: depo Wi-Fi’ları',
     body: `Merhaba,
 
@@ -450,7 +476,7 @@ Elif`,
           { t: '(Burak’a söylemeden süreyi ikiye katla.)', e: { z: 3, t: -8 }, f: 'Plan gerçekçileşti ama tamponlar şeffaf olmalı. Ekip öğrendiğinde güven zedelendi.' }] }) },
   { id: 'm14', ph: 2, kind: 'risk', at: '3. hafta · Sal 09:00', title: 'Risk kaydını oluştur' },
   { id: 'm14b', ph: 2, kind: 'meet', meet: 'vendor', at: '3. hafta · Çar 14:00', title: 'Tedarikçi görüşmesi' },
-  { id: 'm15', ph: 2, kind: 'gate', gate: 2, at: '3. hafta · Cum 11:00', title: 'Kapı 2 · Planlama ve baseline onayı', from: 'deniz', req: ['reqs', 'risk', 'wbs'] },
+  { id: 'm15', ph: 2, kind: 'gate', gate: 2, at: '3. hafta · Cum 11:00', title: 'Kapı 2 · Planlama ve baseline onayı', from: 'deniz', req: ['reqs', 'stories', 'proc', 'risk', 'wbs'] },
   { id: 'm16', ph: 3, kind: 'event', at: '5. hafta · Pzt 08:40', title: 'Beklenmedik olay' },
   { id: 'm17', ph: 3, kind: 'chat', from: 'burak', at: '6. hafta · Pzt 09:20', title: 'Pilot sonuçları',
     msgs: ['İzmir ve Manisa pilotları bitti. Genel olarak iyi.', 'Ama İzmir’de hat yedeğe geçerken failover 3 saniye sürdü, WMS oturumları düştü. Yaklaşık 20 dakika iş durdu.', 'Kök neden BFD zamanlayıcı ayarları. Düzeltip test etmemiz 1 hafta sürer. Bu hafta müşteriye ne diyelim?'],
@@ -468,6 +494,7 @@ Elif`,
       o: [{ t: 'Ekiple hafta sonu çalışıp yetiştiririz.', e: { t: -15, z: 3 }, f: 'Yorgun ekip hata yapar, moral düştü.' },
           { t: 'Risk kaydındaki etkiyle kaynak yöneticisine ve PMO’ya eskale edeceğim: 2 hafta daha kalman gerekiyor.', e: { t: 8, z: 2 }, f: 'Etkinin sayısal karşılığını görünce Zeynep 2 hafta daha bırakıldı.', best: 1 },
           { t: 'Otomasyonu kendim bitiririm.', e: { z: -6, m: -4, t: -2 }, f: 'Proje yönetimi işi aksadı, raporlar gecikti.' }] }) },
+  { id: 'm21b', ph: 4, kind: 'trace', at: '11. hafta · Pzt 09:00', title: 'İzlenebilirlik matrisi (gereksinim × UAT)' },
   { id: 'm22', ph: 5, kind: 'mail', at: '11. hafta · Pzt 09:30', title: 'Kabul testi', from: 'hakan', subj: 'Canlıya geçiş onayı hk.',
     body: `Merhaba,
 
@@ -491,7 +518,7 @@ Murat`,
           { t: '2 haftalık hypercare, operasyona devir dokümanı ve destek akışını (kimi aramalı) paylaşacağını yaz.', e: { m: 8, t: 6 }, f: 'Hakan’ın “kimi arayacağız” sorusu da kapanmış oldu.', best: 1 },
           { t: 'Ekip sahada kalsın, ne zaman gerekirse.', e: { b: -12, t: -6 }, f: 'Bitiş kriteri olmayan destek, bütçesiz bir projeye dönüşür.' }] }) },
   { id: 'm24', ph: 5, kind: 'doc', doc: 'lessons', at: '12. hafta · Çar 10:00', title: 'Öğrenilen dersler raporunu yaz' },
-  { id: 'm25', ph: 5, kind: 'gate', gate: 3, at: '12. hafta · Cum 11:00', title: 'Kapı 3 · Proje kapanışı', from: 'deniz', req: ['cr', 'lessons', 'uat'] }
+  { id: 'm25', ph: 5, kind: 'gate', gate: 3, at: '12. hafta · Cum 11:00', title: 'Kapı 3 · Proje kapanışı', from: 'deniz', req: ['cr', 'trace', 'lessons', 'uat'] }
 ];
 
 const events = [
@@ -533,6 +560,8 @@ const concepts = {
   m16: ['PMBOK', 'Risk tepkisi · gerçekleşen riskte acil durum planı ve paydaş iletişimi'],
   m17: ['PMBOK', 'Kalite kontrol · kök neden analizi ve öğrenilen dersler'],
   m21: ['PMBOK', 'Kaynak yönetimi · kaynak dengeleme ve önceliklendirme'],
+  m10c: ['BABOK', 'Süreç modelleme · hedef süreç (to-be), kulvarlar ve karar noktaları'],
+  m21b: ['BABOK', 'Gereksinim izlenebilirliği · Trace Requirements'],
   m22: ['BABOK', 'Çözüm değerlendirme · kabul kriterleri ve UAT'],
   m23: ['PMBOK', 'Geçiş ve kapanış · operasyona devir, bilgi transferi'],
   'fb:kickoff': ['PMBOK', 'Proje başlangıcı · kickoff ve beklenti yönetimi'],
@@ -547,9 +576,20 @@ const concepts = {
   'dy:quit': ['PMBOK', 'Ekip yönetimi · motivasyon ve elde tutma'],
   'dy:bug': ['PMBOK', 'Kalite maliyeti · uygunsuzluk maliyeti ve yeniden işleme']
 };
+const lanes = ['Depo personeli', 'Anadolu IT', 'SD-WAN sistemi', 'Ağyolu NOC', 'Operatör'];
+const procRules = [
+  { id: 'det', t: 'Arızanın fark edilmesi', kw: /arıza|kesinti|kop|düş|tespit|algıla/i },
+  { id: 'fo', t: 'Yedek hatta otomatik geçiş', kw: /yedek|lte|failover|geçiş|otomatik/i },
+  { id: 'al', t: 'Alarm ve kayıt (ticket)', kw: /alarm|bildir|uyar|ticket|kayıt|çağrı/i },
+  { id: 'op', t: 'Operatöre arıza bildirimi', lane: 4 },
+  { id: 'fix', t: 'Hattın onarılıp ana hatta dönülmesi', kw: /onar|düzel|geri dön|ana hat|tamir|çöz/i },
+  { id: 'ver', t: 'Doğrulama ve kapanış', kw: /doğrula|kontrol|test|kapat|teyit/i }
+];
+const frs = [['FR-01', 'Depo ana hattı kesildiğinde 1 saniyenin altında yedek hatta geçiş'], ['FR-02', 'Failover sırasında WMS oturumları düşmez'], ['FR-03', 'Tüm cihazlar merkezden tek panelden izlenir'], ['FR-04', 'Gümrüklü depolarda ayrı ağ segmenti ve log saklama'], ['FR-05', 'Kurulum değişiklikleri yalnızca bakım penceresinde yapılır'], ['FR-06', 'WMS trafiği uygulama bazlı önceliklendirilir'], ['FR-07', 'Hat arızasında NOC’a otomatik alarm üretilir']];
+const uatc = [['UAT-01', 'Ana hattı fiziksel olarak kopar, yedek hatta geçiş süresini ölç', ['FR-01']], ['UAT-02', 'Hat koparken el terminaliyle WMS’te sevkiyat işlemi yap', ['FR-01', 'FR-02']], ['UAT-03', 'Merkez panelinden 45 deponun durumunu görüntüle', ['FR-03']], ['UAT-04', 'Gümrüklü depoda segment ayrımını ve log kaydını doğrula', ['FR-04']], ['UAT-05', 'Hat yük altındayken WMS gecikmesini ölç', ['FR-06']], ['UAT-06', 'Hat arızasında NOC ekranında alarm oluştuğunu kontrol et', ['FR-07']], ['UAT-07', 'Değişiklik kayıtlarını bakım penceresi takvimiyle karşılaştır', ['FR-05']]];
 const scenarios = {
   sdwan: { id: 'sdwan', title: 'SD-WAN dönüşümü', proj: 'Anadolu Lojistik · SD-WAN', len: '12 hafta · yaklaşık 3–4 saat', desc: '45 depoyu MPLS’ten SD-WAN’a taşı; ekip ofisinde iki proje daha yürüt. Tüm özellikler: canlı toplantılar, sprintler, EVM, faz kapıları.', missions, events },
   sdwanShort: { id: 'sdwanShort', title: 'SD-WAN · Kickoff haftası', proj: 'Anadolu Lojistik · SD-WAN', len: '1 hafta · yaklaşık 20–30 dakika', desc: 'Projenin ilk haftası: atama, metodoloji, kickoff toplantısı, tutanak, başlatma belgesi, RACI ve Kapı 1. Kısa bir deneme için.', missions, events, limitId: 'm8', short: true }
 };
-return { chars, phases, refs, docs, meetings, raci, risks, missions, events, roles, team, projects, otasks, blockers, candidates, customers, scenarios, concepts };
+return { chars, phases, refs, docs, meetings, raci, risks, missions, events, roles, team, projects, otasks, blockers, candidates, customers, scenarios, concepts, lanes, procRules, frs, uatc };
 })();

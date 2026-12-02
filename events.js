@@ -28,6 +28,10 @@ document.addEventListener('click', e => {
   else if (a === 'raciok') submitRaci();
   else if (a === 'riskadd') { S.risk.push({ d: '', o: 3, e: 3, s: 'Azaltma', a: '', w: 'me' }); save(); render(); }
   else if (a === 'riskok') submitRisk();
+  else if (a === 'procadd') { S.proc.push({ l: 2, ty: 't', t: '' }); save(); render(); }
+  else if (a === 'procdel') { S.proc.splice(+b.dataset.i, 1); save(); render(); }
+  else if (a === 'procok') submitProc();
+  else if (a === 'traceok') submitTrace();
   else if (a === 'gate') runGate();
   else if (a === 'tosprint') { const sp = curSprint(), it = items().find(i => i.id === b.dataset.i); if (sp && it && !sp.items.includes(it.id)) { sp.items.push(it.id); it.sprint = sp.n; sp.committed += spOf(it); sp.changes = (sp.changes || 0) + 1; apply({ t: sp.changes > 2 ? -2 : -1 }); spend(10); feed(`Sprint ${sp.n} kapsamı değişti: “${it.t}” sprinte alındı. Ekip sprint ortasındaki değişikliklerden pek hoşlanmaz.`); save(); render(); } }
   else if (a === 'isel') { S.office.sel = S.office.sel === b.dataset.i ? null : b.dataset.i; render(); }
@@ -75,9 +79,11 @@ document.addEventListener('input', e => {
   if (!S) return;
   const t = e.target;
   if (t.id === 'draft') { const m = cur(); if (m && m.kind === 'doc') { S.drafts[m.doc] = t.value; saveSoon(); } }
+  if (t.dataset.pk !== undefined) { const r = S.proc[+t.dataset.pk], f = t.dataset.f; r[f] = f === 'l' ? +t.value : t.value; const pd = document.getElementById('pdiag'); if (pd) pd.innerHTML = procSVG(); saveSoon(); }
+  if (t.dataset.tu !== undefined) { const T = S.trace = S.trace || {}, a = T[t.dataset.tu] = T[t.dataset.tu] || []; const f = t.dataset.tf; if (t.checked && !a.includes(f)) a.push(f); if (!t.checked) a.splice(a.indexOf(f), 1); saveSoon(); }
   if (t.dataset.rk !== undefined) { const r = S.risk[+t.dataset.rk], f = t.dataset.f; r[f] = (f === 'o' || f === 'e') ? +t.value : t.value; const c = document.getElementById('sc' + t.dataset.rk); if (c) { const s = r.o * r.e; c.textContent = s; c.classList.toggle('hi', s >= 12); } saveSoon(); }
 });
-document.addEventListener('change', e => { if (S && e.target.matches && e.target.matches('[data-pf]')) { S.office.pf = e.target.value; render(); return; } if (e.target.id === 'impf' && e.target.files && e.target.files[0]) { e.target.files[0].text().then(importSave); e.target.value = ''; return; } if (S && e.target.dataset.rk !== undefined) e.target.dispatchEvent(new Event('input', { bubbles: true })); if (S && e.target.id === 'ttsOn') { S.tts = e.target.checked; saveSoon(); } if (S && e.target.dataset.mentor) { const p = mem(e.target.dataset.mentor); p.mentor = e.target.value || null; if (p.mentor) feed(`${nm(p.mentor)}, ${nm(p.id)}’e mentorluk yapıyor.`); save(); render(); } });
+document.addEventListener('change', e => { if (S && e.target.matches && e.target.matches('[data-pf]')) { S.office.pf = e.target.value; render(); return; } if (e.target.id === 'impf' && e.target.files && e.target.files[0]) { e.target.files[0].text().then(importSave); e.target.value = ''; return; } if (S && (e.target.dataset.pk !== undefined || e.target.dataset.tu !== undefined)) { e.target.dispatchEvent(new Event('input', { bubbles: true })); return; } if (S && e.target.dataset.rk !== undefined) e.target.dispatchEvent(new Event('input', { bubbles: true })); if (S && e.target.id === 'ttsOn') { S.tts = e.target.checked; saveSoon(); } if (S && e.target.dataset.mentor) { const p = mem(e.target.dataset.mentor); p.mentor = e.target.value || null; if (p.mentor) feed(`${nm(p.mentor)}, ${nm(p.id)}’e mentorluk yapıyor.`); save(); render(); } });
 
 /* ---------- capabilities ---------- */
 (async () => {

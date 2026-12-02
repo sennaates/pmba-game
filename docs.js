@@ -2,17 +2,17 @@
 "use strict";
 /* ---------- docs ---------- */
 function vDocs() {
-  const tasks = []; for (let i = 0; i <= Math.min(S.mi, LAST() - 1); i++) { const x = mis(i); if (['doc', 'agenda', 'raci', 'risk'].includes(x.kind)) tasks.push(x); }
+  const tasks = []; for (let i = 0; i <= Math.min(S.mi, LAST() - 1); i++) { const x = mis(i); if (DOCK.includes(x.kind)) tasks.push(x); }
   const sel = S.selDoc || (tasks.length ? tasks[tasks.length - 1].id : 'ref:pmo');
   const st = x => { const k = docKeyOf(x); const f = S.files[k]; return isCur(x.id) ? '<span class="tag cur">Yapılacak</span>' : f ? `<span class="tag ${f.score >= 70 ? 'ok' : 'part'}">${f.score}</span>` : '<span class="tag ok">Tamam</span>'; };
   const list = `<div class="dlist"><h3>Görevlerim</h3>${tasks.map(x => `<button class="${sel === x.id ? 'sel' : ''}" data-act="doc" data-id="${x.id}"><span>${esc(x.title)}</span>${st(x)}</button>`).join('') || '<p class="note">Henüz doküman görevi yok.</p>'}
    <h3>Referanslar</h3>${Object.keys(G.refs).map(r => `<button class="${sel === 'ref:' + r ? 'sel' : ''}" data-act="ref" data-r="${r}"><span>${esc(G.refs[r].title)}</span></button>`).join('')}</div>`;
   let body = '';
   if (sel.startsWith('ref:')) { const r = G.refs[sel.slice(4)]; body = `<div class="card"><h2 style="font-size:24px;margin-bottom:14px">${esc(r.title)}</h2><pre class="pre">${esc(r.body)}</pre></div>`; }
-  else { const i = idxOf(sel), m = i === S.mi ? cur() : mis(i); if (m) body = m.kind === 'agenda' ? agendaHTML(m) : m.kind === 'raci' ? raciHTML(m) : m.kind === 'risk' ? riskHTML(m) : docHTML(m); }
+  else { const i = idxOf(sel), m = i === S.mi ? cur() : mis(i); if (m) body = m.kind === 'agenda' ? agendaHTML(m) : m.kind === 'raci' ? raciHTML(m) : m.kind === 'risk' ? riskHTML(m) : m.kind === 'proc' ? procHTML(m) : m.kind === 'trace' ? traceHTML(m) : docHTML(m); }
   return `<div class="pane"><h2>Dokümanlar</h2><p class="sub">PMO standardına uygun dokümanlar. Her dokümanın kontrol başlığını doldurmayı unutma.</p><div class="docs">${list}<div>${body}</div></div></div>`;
 }
-const docKeyOf = x => x.kind === 'doc' ? x.doc : x.kind === 'raci' ? 'raci' : x.kind === 'risk' ? 'risk' : 'agenda';
+const docKeyOf = x => x.kind === 'doc' ? x.doc : ['raci', 'risk', 'proc', 'trace'].includes(x.kind) ? x.kind : 'agenda';
 function docHTML(m) {
   const d = G.docs[m.doc], live = isCur(m.id), r = S.docs[d.key];
   if (r) return `<div class="card"><p class="note">${esc(d.name)} · gönderildi</p><div class="big" style="margin:6px 0">${r.score}</div>${chips(r.fx)}
@@ -36,6 +36,7 @@ function docContext(key) {
   if (key === 'charter') add('Teklif özeti', G.refs.teklif.body);
   if (key === 'reqs') { add('Gereksinim görüşmesi dökümü', trText('req')); add('Görüşmenin gizli bilgileri', factsText('req')); }
   if (key === 'status') { const j = S.dec.m17; add('Pilot bilgileri', 'İzmir ve Manisa pilotları tamamlandı. İzmir’de failover 3 saniye sürdü, WMS oturumları düştü, yaklaşık 20 dakika iş durdu. Kök neden BFD zamanlayıcı ayarları. Düzeltme ve test 1 hafta sürüyor.' + (j !== undefined ? ' Oyuncunun ekibe kararı: ' + mis(idxOf('m17')).dec.o[j].t : '')); }
+  if (key === 'stories') { add('Gereksinim görüşmesi dökümü', trText('req')); add('Oyuncunun gereksinim dokümanı', (S.docs.reqs || {}).text || S.drafts.reqs || ''); }
   if (key === 'cr') { add('Acil görüşme dökümü', trText('cr')); add('Gizli bilgiler', factsText('cr')); }
   if (key === 'lessons') add('Proje olayları ve oyuncunun kararları', S.log.slice().reverse().map(l => `- ${l.at} ${l.t}: ${l.c}`).join('\n') + '\nToplantı puanları: ' + Object.entries(S.meets).map(([k, v]) => `${k} ${v.score}`).join(', '));
   return L.join('\n\n');
@@ -152,6 +153,72 @@ function submitRisk() {
   const miss = G.risks.filter(k => !found.includes(k.id)).slice(0, 3).map(k => k.t);
   S.riskFound = found; S.riskRes = { score, found, miss, notes, fx: apply(score >= 75 ? { z: 3, k: 2 } : { z: -2 }) };
   setFile('risk', 'Risk kaydı', score); save(); render();
+}
+
+/* süreç modeli (BPMN benzeri kulvar diyagramı) */
+function procHTML(m) {
+  const live = isCur(m.id), r = S.procRes, L = G.lanes, dis = live && !r ? '' : 'disabled';
+  if (!S.proc) S.proc = [{ l: 2, ty: 't', t: 'Ana hattaki kopmayı algıla' }, { l: 2, ty: 't', t: '' }, { l: 3, ty: 't', t: '' }];
+  const rows = S.proc.map((x, i) => `<tr><td class="n">${i + 1}</td><td><select data-pk="${i}" data-f="l" ${dis}>${L.map((n, j) => `<option value="${j}" ${x.l === j ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></td><td><select data-pk="${i}" data-f="ty" ${dis}><option value="t" ${x.ty === 't' ? 'selected' : ''}>Adım</option><option value="d" ${x.ty === 'd' ? 'selected' : ''}>Karar (?)</option><option value="e" ${x.ty === 'e' ? 'selected' : ''}>Bitiş</option></select></td><td><input data-pk="${i}" data-f="t" value="${esc(x.t)}" placeholder="Fiil ile başla: … yap / … kontrol et" ${dis}></td><td>${dis ? '' : `<button class="ib" data-act="procdel" data-i="${i}" aria-label="Satırı sil">${ico('x', 18)}</button>`}</td></tr>`).join('');
+  return `<div class="card"><h2 style="font-size:24px">Süreç modeli · depo hat arızası (hedef süreç)</h2><p class="sub">SD-WAN sonrası bir depoda ana hat koptuğunda ne olacağını adım adım modelle. Her adımın kulvarını (kim yapıyor) seç, karar noktalarını “Karar” olarak işaretle. Diyagram sen yazdıkça çizilir.</p>
+  <div class="scroll"><table class="rk"><thead><tr><th>#</th><th style="min-width:150px">Kulvar</th><th>Tür</th><th style="min-width:280px">Adım</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+  ${live && !r ? '<div class="row"><button class="ghost" data-act="procadd">Adım ekle</button><button class="btn" data-act="procok">Süreç modelini yayınla</button></div>' : ''}
+  <div class="pdiag" id="pdiag">${procSVG()}</div>
+  ${r ? `<div class="fb"><h3>Süreç modeli puanı: ${r.score}</h3>${chips(r.fx)}<p>Kapsanan adımlar: ${esc(r.hit.join(', ') || 'yok')}.</p>${r.miss.length ? `<p>Eksik görünenler: ${esc(r.miss.join(', '))}.</p>` : ''}${r.notes.map(n => `<p>${esc(n)}</p>`).join('')}${live ? '<div class="row"><button class="btn" data-act="next">Devam</button></div>' : ''}</div>` : ''}</div>`;
+}
+function procSVG() {
+  const P = (S.proc || []).filter(x => x.t.trim()), L = G.lanes, lh = 74, lw = 120, sw = 150, W = lw + Math.max(1, P.length) * sw + 30, H = L.length * lh;
+  let g = L.map((n, j) => `<rect x="0" y="${j * lh}" width="${W}" height="${lh}" fill="${j % 2 ? 'var(--lane2)' : 'var(--lane1)'}" stroke="var(--line)"/><text x="10" y="${j * lh + lh / 2 + 4}" font-size="12" font-weight="600" fill="var(--ink)">${esc(n)}</text>`).join('');
+  g += `<line x1="${lw}" y1="0" x2="${lw}" y2="${H}" stroke="var(--line)"/>`;
+  const pos = P.map((x, i) => [lw + 20 + i * sw, x.l * lh + lh / 2]);
+  P.forEach((x, i) => { if (i) { const [x0, y0] = pos[i - 1], [x1, y1] = pos[i]; g += `<path d="M${x0 + 110} ${y0} H${x0 + 125} V${y1} H${x1}" fill="none" stroke="var(--mut)" stroke-width="1.5" marker-end="url(#ar)"/>`; } });
+  P.forEach((x, i) => { const [cx, cy] = pos[i], ws = x.t.split(/\s+/), ln = ['']; ws.forEach(w => { if ((ln[ln.length - 1] + ' ' + w).trim().length > 18 && ln[ln.length - 1]) ln.push(w); else ln[ln.length - 1] = (ln[ln.length - 1] + ' ' + w).trim(); }); const w1 = ln[0].slice(0, 20), w2 = ln.length > 2 ? (ln[1].slice(0, 17) + '…') : (ln[1] || '').slice(0, 20);
+    const shape = x.ty === 'd' ? `<polygon points="${cx + 55},${cy - 28} ${cx + 110},${cy} ${cx + 55},${cy + 28} ${cx},${cy}" fill="var(--card)" stroke="var(--or)" stroke-width="1.5"/>` : x.ty === 'e' ? `<rect x="${cx}" y="${cy - 24}" width="110" height="48" rx="24" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/>` : `<rect x="${cx}" y="${cy - 24}" width="110" height="48" rx="8" fill="var(--card)" stroke="#3a9fd6" stroke-width="1.5"/>`;
+    g += shape + `<text x="${cx + 55}" y="${cy - (w2 ? 3 : -4)}" text-anchor="middle" font-size="10.5" fill="var(--ink)">${esc(w1)}</text>${w2 ? `<text x="${cx + 55}" y="${cy + 11}" text-anchor="middle" font-size="10.5" fill="var(--ink)">${esc(w2)}</text>` : ''}`; });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Kulvar diyagramı, ${P.length} adım"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--mut)"/></marker></defs>${g}</svg>`;
+}
+function submitProc() {
+  const P = (S.proc || []).filter(x => x.t.trim().length > 3);
+  if (P.length < 4) { toast('En az dört adım yaz.'); return; }
+  const txt = i => P[i].t, hit = [], miss = [];
+  G.procRules.forEach(r => { const ok = r.lane !== undefined ? P.some(x => x.l === r.lane) : P.some(x => r.kw.test(x.t)); (ok ? hit : miss).push(r.t); });
+  const lanesUsed = new Set(P.map(x => x.l)).size, hasDec = P.some(x => x.ty === 'd'), hasEnd = P.some(x => x.ty === 'e'), notes = [];
+  if (!hasDec) notes.push('Karar noktası yok. Ör. “Yedek hat ayakta mı?” gibi bir karar, istisna akışını gösterir.');
+  if (!hasEnd) notes.push('Bitiş olayı yok; sürecin nerede bittiği belli olmalı.');
+  if (lanesUsed < 3) notes.push('Süreç çok az kulvarda; arıza sürecinde depo, sistem, NOC ve operatör birlikte rol alır.');
+  if (P.some(x => x.t.split(' ').length < 2)) notes.push('Bazı adımlar tek kelime. Adımları fiille yaz: “Alarmı NOC ekranında doğrula”.');
+  const score = Math.round(60 * hit.length / G.procRules.length + 15 * (hasDec ? 1 : 0) + 10 * (hasEnd ? 1 : 0) + 15 * Math.min(1, lanesUsed / 4));
+  S.procRes = { score, hit, miss, notes, fx: apply(score >= 75 ? { k: 3, m: 2 } : score >= 55 ? { k: 1 } : { k: -2 }) };
+  setFile('proc', 'Süreç modeli (hedef süreç)', score); save(); render();
+}
+
+/* izlenebilirlik matrisi */
+function traceHTML(m) {
+  const live = isCur(m.id), r = S.traceRes, T = S.trace = S.trace || {}, dis = live && !r ? '' : 'disabled';
+  return `<div class="card"><h2 style="font-size:24px">İzlenebilirlik matrisi · gereksinim × UAT</h2><p class="sub">Kabul testinden önce her fonksiyonel gereksinimin en az bir testle doğrulandığını, her testin de bir gereksinime dayandığını göster. Testin doğruladığı gereksinim hücrelerini işaretle.</p>
+  <div class="scroll"><table class="trace"><thead><tr><th style="min-width:260px">UAT senaryosu</th>${G.frs.map(f => `<th title="${esc(f[1])}">${esc(f[0])}</th>`).join('')}</tr></thead><tbody>
+  ${G.uatc.map(u => `<tr><td><b>${esc(u[0])}</b> ${esc(u[1])}</td>${G.frs.map(f => { const on = (T[u[0]] || []).includes(f[0]), bad = r && on && !u[2].includes(f[0]), miss = r && !on && u[2].includes(f[0]); return `<td class="c ${bad ? 'bad' : miss ? 'miss' : ''}"><input type="checkbox" data-tu="${u[0]}" data-tf="${f[0]}" ${on ? 'checked' : ''} ${dis} aria-label="${esc(u[0])} ${esc(f[0])}"></td>`; }).join('')}</tr>`).join('')}
+  </tbody></table></div>
+  <details style="margin-top:10px"><summary>Gereksinimler</summary><ul class="clean">${G.frs.map(f => `<li><b>${esc(f[0])}</b> ${esc(f[1])}</li>`).join('')}</ul></details>
+  ${r ? `<div class="fb"><h3>Matris puanı: ${r.score}</h3>${chips(r.fx)}${r.notes.map(n => `<p>${esc(n)}</p>`).join('')}<p class="note">Kırmızı: gereksiz bağlantı, turuncu çerçeve: kaçırılan bağlantı.</p>${live ? '<div class="row"><button class="btn" data-act="next">Devam</button></div>' : ''}</div>`
+  : live ? '<div class="row"><button class="btn" data-act="traceok">Matrisi yayınla</button></div>' : ''}</div>`;
+}
+function submitTrace() {
+  const T = S.trace || {}; let tp = 0, fp = 0, all = 0;
+  G.uatc.forEach(u => { const on = T[u[0]] || []; all += u[2].length; on.forEach(f => u[2].includes(f) ? tp++ : fp++); });
+  if (tp + fp === 0) { toast('Henüz hiçbir bağlantı işaretlemedin.'); return; }
+  const rec = tp / all, prec = tp / (tp + fp);
+  const unc = G.frs.filter(f => !G.uatc.some(u => (T[u[0]] || []).includes(f[0]))).map(f => f[0]);
+  const orph = G.uatc.filter(u => !(T[u[0]] || []).length).map(u => u[0]);
+  const notes = [];
+  if (unc.length) notes.push(`Hiçbir testle doğrulanmayan gereksinimler: ${unc.join(', ')}. Bunlar kabul testinde açık kalır.`);
+  if (orph.length) notes.push(`Gereksinime bağlanmamış testler: ${orph.join(', ')}. Dayanaksız test, kapsam dışı iş demektir.`);
+  if (prec < 0.8) notes.push('Bazı testleri doğrulamadıkları gereksinimlere bağladın; bu, kapsamın test edildiği yanılgısı yaratır.');
+  if (!notes.length) notes.push('Her gereksinim en az bir testle, her test bir gereksinimle eşleşiyor. UAT’ye hazırsın.');
+  const score = Math.round(100 * (0.6 * rec + 0.4 * prec) - 4 * unc.length);
+  S.traceRes = { score: Math.max(0, score), notes, fx: apply(score >= 80 ? { k: 3, m: 3 } : score >= 60 ? { k: 1 } : { k: -3, m: -2 }) };
+  if (score >= 80) S.office.mods.trace = 1;
+  setFile('trace', 'İzlenebilirlik matrisi', Math.max(0, score)); save(); render();
 }
 
 /* gates */
