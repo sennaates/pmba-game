@@ -192,6 +192,26 @@ th{background:var(--soft);font-weight:600}
 .daily .bub{margin:6px 0}
 .filel{display:inline-flex;align-items:center;cursor:pointer}
 .savec{margin-top:16px}
+.kpis{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin:4px 0 2px}.kpis b{color:var(--ink)}.kpis b.hi,.tile2 b.hi{color:var(--down)}
+.epic{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px;background:var(--card)}
+.eh{display:grid;gap:2px}.eh small{color:var(--mut);font-size:12px}
+.irow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.iform{display:grid;gap:6px}.iform input,.iform select,.iform textarea{min-height:36px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:14px;width:100%}.iform .irow select,.iform .irow input{width:auto;flex:1}
+.tcard.dim{opacity:.6;cursor:default}.addsp{justify-self:start;margin-top:-2px}
+.plan{margin-bottom:14px;border:2px solid var(--sky)}.plist{display:grid;gap:4px;max-height:320px;overflow:auto;margin:10px 0}
+.plan input#sgoal{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-size:15px}
+.sbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--soft);margin-bottom:14px;font-size:14px}
+.sbar.warn2{background:light-dark(#fff1e6,#2a1d10);border:1px solid var(--or)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}.tabs button{min-height:40px;padding:6px 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);font-size:14px}.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tabs.sm button{min-height:34px;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.tile2{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:4px}.tile2 small{color:var(--mut);font-size:12px}.tile2 b{font-family:Outfit,sans-serif;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-bottom:4px}.lg i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.gfig{min-height:120px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.fig{position:relative;min-height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.guide{margin-bottom:18px;border:2px solid var(--or)}.guide ol{margin:8px 0;padding-left:22px}.guide li{margin:4px 0;color:var(--mut)}.guide li.gd{text-decoration:line-through}.guide li.gn{color:var(--ink);font-weight:600}
+.invs{display:flex;flex-wrap:wrap;gap:8px}.inv{display:flex;gap:6px;align-items:center;padding:6px 10px;border-radius:8px;background:#0b1726;border:1px solid #2c4a6e;font-size:14px;cursor:pointer}.inv small{color:#9fb2c8}
+.obk .dn select{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:4px 8px}
+@media(max-width:600px){.stack td{text-align:start!important}}
 /* meeting */
 .call{background:#0b1726;color:#e8f0f8;min-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .ch{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid #22385a}
@@ -234,7 +254,7 @@ th{background:var(--soft);font-weight:600}
 .meter b{text-align:right}
 .log{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14px}
 .log small{color:var(--mut)}
-#toast{position:fixed;right:20px;top:72px;z-index:9;display:grid;gap:8px}
+#toast{position:fixed;left:104px;bottom:20px;z-index:9;display:grid;gap:8px}
 #toast div{background:var(--rail);color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;max-width:320px;animation:in .3s ease}
 @keyframes in{from{transform:translateY(10px);opacity:0}}
 .welcome{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,64px) 16px}
@@ -254,7 +274,7 @@ th{background:var(--soft);font-weight:600}
  .cols{grid-template-columns:minmax(0,1fr)}
  .ev{grid-template-columns:minmax(0,1fr)}
  .grid2{grid-template-columns:minmax(0,1fr)}
- #toast{left:12px;right:12px;top:64px}
+ #toast{left:12px;right:12px;bottom:76px;top:auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
