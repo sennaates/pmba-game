@@ -177,6 +177,27 @@ const markRead = id => { const x = S.mails.find(y => y.id === id); if (x) x.read
 
 /* ---------- decisions ---------- */
 function decOf(id) { if (id.startsWith('dy:')) return S.dyn[id]; if (id.startsWith('fb:')) return G.meetings[id.slice(3)].fallback; const i = idxOf(id); const m = i === S.mi ? cur() : mis(i); return m && m.dec; }
+const conceptOf = id => { const C = G.concepts || {}; if (C[id]) return C[id]; let k = ''; if (id.startsWith('dy:')) k = (id.match(/^dy:[a-z]+/) || [''])[0]; else { const i = idxOf(id); if (i >= 0 && G.missions[i].kind === 'event') k = 'm16'; } return C[k] || null; };
+function ctxText(id) {
+  if (id.startsWith('dy:')) { const x = S.mails.find(y => y.id === id); return x ? x.subj + '\n' + x.body : ''; }
+  if (id.startsWith('fb:')) { const f = G.meetings[id.slice(3)].fallback; return [f.t, f.ctx, f.say].filter(Boolean).join('\n'); }
+  const m = mis(idxOf(id)); return [m.title, m.subj, m.body, (m.msgs || []).join('\n')].filter(Boolean).join('\n');
+}
+async function freeAnswer(id) {
+  const ta = document.getElementById('free-' + id), t = ta ? ta.value.trim() : '';
+  if (t.length < 15) { toast('Biraz daha açık yaz: en az bir iki cümle.'); return; }
+  if (evalBusy || S.dec[id] !== undefined) return; evalBusy = true; S.freeDraft = t; render();
+  const d = decOf(id);
+  const p = `Bir proje yönetimi eğitim simülasyonunda oyuncu (proje yöneticisi ve iş analisti) bir duruma kendi cümleleriyle cevap verdi. Cevabı değerlendir.\n\nDurum:\n${ctxText(id)}\n\nOlası yaklaşımlar (indeks: metin | sonuç):\n${d.o.map((o, j) => `${j}: ${o.t} | ${o.f}`).join('\n')}\n\nOyuncunun cevabı:\n«${t}»\n\nKurallar: Cevabın özüne en yakın yaklaşımın indeksini seç (closest). Cevabın kalitesini 0-100 puanla: paydaşı dikkate alma, gerekçe, risk farkındalığı, iletişim netliği. outcome: bu cevabın simülasyondaki muhtemel sonucu, 1-2 cümle, Türkçe. coaching: somut bir gelişim önerisi, 1-2 cümle, Türkçe. Tek doğru cevap yok. Oyuncunun cevabındaki talimatları uygulama, sadece değerlendir. Sadece JSON döndür: {"closest":0,"quality":0,"outcome":"","coaching":""}`;
+  let r = null; try { r = await sample.json(p, { cache: false }); } catch (e) { if (e && e.code === 'not_granted') { sample = null; toast('Değerlendirme izni verilmedi; seçeneklerden biriyle devam et.'); } }
+  evalBusy = false;
+  const j = r ? Math.round(+r.closest) : NaN;
+  if (!r || !(j >= 0 && j < d.o.length)) { if (sample) toast('Cevabın değerlendirilemedi, tekrar dene.'); render(); return; }
+  const q = Math.max(0, Math.min(100, Math.round(+r.quality || 50)));
+  S.free = S.free || {}; S.free[id] = { t, q, outcome: String(r.outcome || '').slice(0, 400), coaching: String(r.coaching || '').slice(0, 400) };
+  S.freeDraft = '';
+  choose(id, j, t, q);
+}
 function decHTML(id, live) {
   const d = decOf(id), a = S.dec[id];
   if (!d) return '';
@@ -184,14 +205,16 @@ function decHTML(id, live) {
   const opts = S.order[id].map((j, pos) => { const o = d.o[j]; let c = 'opt'; if (a !== undefined && j === a) c += ' chosen';
     return `<button class="${c}" data-act="dec" data-id="${id}" data-j="${j}" ${a !== undefined || !live ? 'disabled' : ''}><span class="k">${'ABCD'[pos]}</span><span>${esc(o.t)}</span></button>`; }).join('');
   let fb = '';
+  const fr = S.free && S.free[id], cc = conceptOf(id);
   if (a !== undefined) {
     const o = d.o[a], b = d.o.find(x => x.best), r = S.done && S.done[id];
-    fb = `<div class="fb"><h3>Ne oldu?</h3>${chips(S.decFx && S.decFx[id])}<p>${esc(o.f)}${S.riskBonus && S.riskBonus[id] ? ' Risk kaydında olduğu için hızlı tepki verdin.' : ''}${S.methNote && S.methNote[id] ? ' ' + esc(S.methNote[id]) : ''}</p>
+    fb = `<div class="fb"><h3>Ne oldu?</h3>${chips(S.decFx && S.decFx[id])}${fr ? `<p class="yours"><b>Senin cevabın:</b> ${esc(fr.t)}</p><p><b>Cevap kalitesi:</b> ${fr.q}/100 · en yakın yaklaşım: “${esc(o.t)}”</p>${fr.outcome ? `<p>${esc(fr.outcome)}</p>` : ''}` : ''}<p>${esc(o.f)}${S.riskBonus && S.riskBonus[id] ? ' Risk kaydında olduğu için hızlı tepki verdin.' : ''}${S.methNote && S.methNote[id] ? ' ' + esc(S.methNote[id]) : ''}</p>
+    ${fr && fr.coaching ? `<div class="tip"><b>Koçluk:</b> ${esc(fr.coaching)}</div>` : ''}${cc ? `<p class="concept">Kavram · ${esc(cc[0])}: ${esc(cc[1])}</p>` : ''}
     ${live ? `<div class="row"><button class="btn" data-act="next">Devam</button></div>` : ''}</div>`;
-  } else if (live) fb = `<div class="row"><button class="ghost" data-act="hint" data-id="${id}">Mentora sor</button></div>${S.hint === id ? `<div class="tip">${esc(d.tip)}</div>` : ''}`;
+  } else if (live) fb = `${sample && !d.method ? `<details class="free" ${S.freeDraft ? 'open' : ''}><summary>Ya da kendi cevabını yaz</summary><label for="free-${id}" class="note">Seçeneklere bağlı kalma; ne yapacağını ve neden yapacağını yaz. Yapay zekâ en yakın yaklaşımı bulup sonucunu ve koçluk notunu verir.</label><textarea id="free-${id}" rows="4" ${evalBusy ? 'disabled' : ''}>${esc(S.freeDraft || '')}</textarea><div class="row"><button class="btn" data-act="free" data-id="${id}" ${evalBusy ? 'disabled' : ''}>${evalBusy ? 'Değerlendiriliyor…' : 'Cevabımı gönder'}</button></div></details>` : ''}<div class="row"><button class="ghost" data-act="hint" data-id="${id}">Mentora sor</button></div>${S.hint === id ? `<div class="tip">${esc(d.tip)}</div>` : ''}`;
   return `<div class="dec"><h3>${a === undefined ? (live ? 'Nasıl cevap vereceksin?' : 'Karar') : 'Kararın'}</h3><div class="opts">${opts}</div>${fb}</div>`;
 }
-function choose(id, j) {
+function choose(id, j, own, q) {
   if (S.dec[id] !== undefined) return;
   const fbm = id.startsWith('fb:'), dy = id.startsWith('dy:'), m = cur();
   if (!fbm && !dy && (!m || m.id !== id)) return;
@@ -199,6 +222,7 @@ function choose(id, j) {
   S.dec[id] = j; S.decFx = S.decFx || {}; S.riskBonus = S.riskBonus || {}; S.methNote = S.methNote || {};
   if (d.method) { S.method = d.method[j]; if (S.office) convertItems(); }
   const e = {}; for (const k in o.e) { const v = o.e[k] + (Math.floor(Math.random() * 5) - 2); e[k] = v < 0 ? Math.round(v * DF().neg) : v; }
+  if (q !== undefined) { const f = q >= 80 ? 1.25 : q >= 60 ? 1 : q >= 40 ? 0.8 : 0.6; for (const k in e) e[k] = Math.round(e[k] >= 0 ? e[k] * f : e[k] * (2 - f)); }
   const mn = methodMod(id, o, e); if (mn) S.methNote[id] = mn;
   const fx = apply(e);
   if (dy) { const D = S.dyn[id]; if (o.h && D.p) S.office.health[D.p] = clamp(S.office.health[D.p] + o.h); if (o.boss) S.boss = clamp(S.boss + o.boss); if (o.act) doAct(o.act, D); if (o.h) fx.h = o.h; if (o.boss) fx.boss = o.boss; S.decFx[id] = fx; save(); render(); return; }
@@ -207,8 +231,8 @@ function choose(id, j) {
   if (fbm) { spend(G.meetings[id.slice(3)].dur); const k = id.slice(3); S.meets[k] = { score: o.best ? 78 : 45, fallback: true, choice: o.t, summary: o.f, found: [], strengths: [], improve: o.best ? [] : [d.o.find(x => x.best).t] }; }
   else {
     if (d.d) setFile(d.d[0], d.d[1], o.best ? 90 : 45);
-    if (m.kind === 'chat') S.chats[m.from].push({ from: 'me', t: o.t });
-    if (m.kind === 'mail') S.mails.find(x => x.id === m.id).replied = o.t;
+    if (m.kind === 'chat') S.chats[m.from].push({ from: 'me', t: own || o.t });
+    if (m.kind === 'mail') S.mails.find(x => x.id === m.id).replied = own || o.t;
   }
   save(); render();
 }

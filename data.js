@@ -484,9 +484,32 @@ Elif`,
           { t: '(Onu atlayıp doğrudan sponsora şikâyet et.)', e: { m: -12 }, f: 'Yeni IT müdürüyle kötü bir başlangıç yaptın.' }] }) }
 ];
 
+const concepts = {
+  m1b: ['PMBOK', 'Geliştirme yaklaşımı ve yaşam döngüsü seçimi (tahminli, uyarlanabilir, hibrit)'],
+  m6: ['BABOK', 'Paydaş analizi · Plan Stakeholder Engagement'],
+  m11: ['PMBOK', 'Bütünleşik değişiklik kontrolü · kapsam kayması (scope creep)'],
+  m12: ['PMBOK', 'Teslim stratejisi · aşamalı devreye alma ve risk azaltma'],
+  m13: ['PMBOK', 'Tahminleme · uzman görüşü, üç noktalı tahmin, iyimserlik yanlılığı'],
+  m16: ['PMBOK', 'Risk tepkisi · gerçekleşen riskte acil durum planı ve paydaş iletişimi'],
+  m17: ['PMBOK', 'Kalite kontrol · kök neden analizi ve öğrenilen dersler'],
+  m21: ['PMBOK', 'Kaynak yönetimi · kaynak dengeleme ve önceliklendirme'],
+  m22: ['BABOK', 'Çözüm değerlendirme · kabul kriterleri ve UAT'],
+  m23: ['PMBOK', 'Geçiş ve kapanış · operasyona devir, bilgi transferi'],
+  'fb:kickoff': ['PMBOK', 'Proje başlangıcı · kickoff ve beklenti yönetimi'],
+  'fb:req': ['BABOK', 'Elicitation · görüşme tekniği ve gereksinim doğrulama'],
+  'fb:cr': ['PMBOK', 'Değişiklik kontrol kurulu (CCB) · etki analizi'],
+  'fb:vendor': ['PMBOK', 'Tedarik yönetimi · müzakere ve sözleşme şartları'],
+  'fb:boss': ['PMBOK', 'Paydaş katılımı · sponsor ile durum ve beklenti görüşmesi'],
+  'dy:angry': ['PMBOK', 'Paydaş katılımı · üst yönetim beklentisi ve eskalasyon'],
+  'dy:late': ['PMBOK', 'Müşteri iletişimi · gecikme bildirimi ve kurtarma planı'],
+  'dy:conf': ['PMBOK', 'Ekip yönetimi · çatışma çözüm teknikleri'],
+  'dy:buy': ['PMBOK', 'Tedarik yönetimi · teklif toplama ve satın alma kararı'],
+  'dy:quit': ['PMBOK', 'Ekip yönetimi · motivasyon ve elde tutma'],
+  'dy:bug': ['PMBOK', 'Kalite maliyeti · uygunsuzluk maliyeti ve yeniden işleme']
+};
 const scenarios = {
   sdwan: { id: 'sdwan', title: 'SD-WAN dönüşümü', proj: 'Anadolu Lojistik · SD-WAN', len: '12 hafta · yaklaşık 3–4 saat', desc: '45 depoyu MPLS’ten SD-WAN’a taşı; ekip ofisinde iki proje daha yürüt. Tüm özellikler: canlı toplantılar, sprintler, EVM, faz kapıları.', missions, events },
   sdwanShort: { id: 'sdwanShort', title: 'SD-WAN · Kickoff haftası', proj: 'Anadolu Lojistik · SD-WAN', len: '1 hafta · yaklaşık 20–30 dakika', desc: 'Projenin ilk haftası: atama, metodoloji, kickoff toplantısı, tutanak, başlatma belgesi, RACI ve Kapı 1. Kısa bir deneme için.', missions, events, limitId: 'm8', short: true }
 };
-return { chars, phases, refs, docs, meetings, raci, risks, missions, events, roles, team, projects, otasks, blockers, candidates, customers, scenarios };
+return { chars, phases, refs, docs, meetings, raci, risks, missions, events, roles, team, projects, otasks, blockers, candidates, customers, scenarios, concepts };
 })();

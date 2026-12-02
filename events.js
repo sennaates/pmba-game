@@ -19,6 +19,7 @@ document.addEventListener('click', e => {
   else if (a === 'ref') { S.app = 'docs'; S.selDoc = 'ref:' + b.dataset.r; render(); }
   else if (a === 'doc') { S.selDoc = b.dataset.id; render(); }
   else if (a === 'dec') choose(b.dataset.id, +b.dataset.j);
+  else if (a === 'free') freeAnswer(b.dataset.id);
   else if (a === 'hint') { S.hint = S.hint === b.dataset.id ? null : b.dataset.id; render(); }
   else if (a === 'next') { S.hint = null; complete(); }
   else if (a === 'ack') complete('Onaylandı');
