@@ -258,6 +258,48 @@ function vReport() {
   ${saveCard()}
   <div class="row"><button class="ghost" data-act="reset">${S.resetAsk ? 'Emin misin? Tüm ilerleme silinir — tekrar tıkla' : 'Oyunu baştan başlat'}</button></div></div>`;
 }
+const HKEY = 'proje-masasi-karne-v1';
+function skills() {
+  const O = S.office, avg = a => { a = a.filter(v => Number.isFinite(v)); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }, f = k => S.files[k] ? S.files[k].score : null;
+  const meets = Object.entries(S.meets), fr = Object.values(S.free || {}).map(x => x.q);
+  const factR = avg(meets.filter(([k, v]) => !v.fallback).map(([k, v]) => 100 * (v.found || []).length / G.meetings[k].facts.length));
+  const E = G.projects.map(p => evm(p.id)), lateN = G.otasks.filter(x => O.tasks[x.id].late).length, sp = O.sprints || [];
+  const enAvg = avg(here().map(p => O.en[p.id])), quits = O.team.filter(p => p.gone).length, defects = Object.values(O.defects || {}).reduce((a, b) => a + b, 0);
+  const cl = v => v === null ? null : Math.max(0, Math.min(100, Math.round(v)));
+  return [
+    ['Paydaş yönetimi', cl(avg([avg(meets.map(([, v]) => v.score)), S.v.m, S.boss]))],
+    ['Gereksinim ve analiz', cl(avg([f('reqs'), f('stories'), f('proc'), f('trace'), f('nacReq'), factR]))],
+    ['Planlama ve kontrol', cl(avg([avg(Object.values(S.gates).map(g => g.res === 'Onaylandı' ? 90 : g.res === 'Notlarla onaylandı' ? 70 : 40)), 100 * Math.min(1.1, avg(E.map(e => Math.min(e.cpi, e.spi || 1)))) - 10, 85 - 8 * lateN, sp.length ? 100 * avg(sp.map(s => Math.min(1, s.done / Math.max(1, s.committed)))) : null]))],
+    ['Risk ve kalite', cl(avg([f('risk'), 90 - 6 * defects, S.riskBonus ? 60 + 10 * Object.keys(S.riskBonus).length : null]))],
+    ['İletişim ve dokümantasyon', cl(avg([f('minutes'), f('charter'), f('status'), f('cr'), f('lessons'), f('nacMin'), avg(fr)]))],
+    ['Ekip liderliği', cl(avg([S.v.t, enAvg, 90 - 15 * quits, f('raci')]))]
+  ].map(([n, v]) => [n, v === null ? 50 : v]);
+}
+function radarSVG(sk, prev) {
+  const n = sk.length, R = 110, cx = 170, cy = 140, pt = (i, v) => { const a = -Math.PI / 2 + 2 * Math.PI * i / n; return [cx + R * v / 100 * Math.cos(a), cy + R * v / 100 * Math.sin(a)]; };
+  let g = [25, 50, 75, 100].map(l => `<polygon points="${sk.map((_, i) => pt(i, l).join(',')).join(' ')}" fill="none" stroke="currentColor" opacity=".12"/>`).join('');
+  g += sk.map((_, i) => { const [x, y] = pt(i, 100); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="currentColor" opacity=".12"/>`; }).join('');
+  if (prev) g += `<polygon points="${prev.map((v, i) => pt(i, v).join(',')).join(' ')}" fill="none" stroke="#9fb2c8" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  g += `<polygon points="${sk.map((s, i) => pt(i, s[1]).join(',')).join(' ')}" fill="rgba(255,122,26,.22)" stroke="#ff7a1a" stroke-width="2"/>`;
+  g += sk.map((s, i) => { const [x, y] = pt(i, 122), a = x < cx - 10 ? 'end' : x > cx + 10 ? 'start' : 'middle'; return `<text x="${x}" y="${y - 2}" font-size="11.5" text-anchor="${a}" fill="currentColor">${esc(s[0])}<tspan x="${x}" dy="14" font-weight="700">${s[1]}</tspan></text>`; }).join('');
+  return `<svg viewBox="-125 -14 590 314" width="100%" style="max-width:520px" role="img" aria-label="Beceri radarı: ${esc(sk.map(s => s[0] + ' ' + s[1]).join(', '))}">${g}</svg>`;
+}
+const hist = () => { try { return JSON.parse(localStorage.getItem(HKEY) || '[]'); } catch (e) { return []; } };
+function recordKarne(total, sk) {
+  if (S.karne) return; S.karne = 1;
+  const sc = setScen(), h = hist(); h.push({ at: new Date().toISOString().slice(0, 10), scen: sc.title, diff: DF().n, method: S.method ? METH[S.method] : '—', total, failed: !!S.failed, sk: sk.map(s => s[1]) });
+  const h2 = h.slice(-20); try { localStorage.setItem(HKEY, JSON.stringify(h2)); } catch (e) {}
+  if (cdb && uid) cdb.doc('data/users/' + uid + '/karne').set({ games: h2 }).catch(() => {});
+  save();
+}
+function karneHTML(total) {
+  const sk = skills(); setTimeout(() => recordKarne(total, sk), 0);
+  const all0 = hist(), pe = S.karne ? all0[all0.length - 2] : all0[all0.length - 1], prev = pe ? pe.sk : null;
+  const low = sk.slice().sort((a, b) => a[1] - b[1]).slice(0, 2).map(s => s[0]);
+  const all = hist();
+  return `<h3 style="font-size:16px;margin:16px 0 4px">Öğrenme karnesi</h3><p class="note">Altı beceri alanında bu oyundaki performansın${prev ? '; kesikli çizgi bir önceki oyunun' : ''}. En çok gelişim alanı: ${esc(low.join(' ve '))}.</p>
+  <div class="grid2" style="align-items:center"><div>${radarSVG(sk, prev)}</div><div>${all.length > 1 ? `<div class="scroll"><table><thead><tr><th>Tarih</th><th>Senaryo</th><th>Zorluk</th><th>Puan</th></tr></thead><tbody>${all.slice(-6).reverse().map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.scen)}</td><td>${esc(x.diff)}</td><td>${x.total}${x.failed ? ' ✕' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Bir sonraki oyununda gelişimini burada karşılaştırabileceksin.</p>'}</div></div>`;
+}
 function vEnd() {
   ensureOffice(); const O = S.office;
   const avgV = Object.values(S.v).reduce((a, b) => a + b, 0) / 5;
@@ -271,8 +313,8 @@ function vEnd() {
   if (S.failed) R.push(S.failed);
   Object.keys(MS).forEach(k => { if (S.v[k] < 40) R.push(`${MS[k]} göstergesi ${S.v[k]} seviyesinde kaldı.`); });
   G.projects.forEach(p => { if (O.health[p.id] < 50) R.push(`${p.n} projesinin sağlığı ${O.health[p.id]}’e düştü.`); });
-  if (undone.length) R.push(`${undone.length} iş teslim edilmedi: ${undone.slice(0, 3).map(x => x.t).join(', ')}${undone.length > 3 ? '…' : ''}.`);
-  if (lateDone.length) R.push(`${lateDone.length} iş gecikmeli teslim edildi.`);
+  if (undone.length && !S.limit) R.push(`${undone.length} iş teslim edilmedi: ${undone.slice(0, 3).map(x => x.t).join(', ')}${undone.length > 3 ? '…' : ''}.`);
+  if (lateDone.length && !S.limit) R.push(`${lateDone.length} iş gecikmeli teslim edildi.`);
   Object.entries(S.gates).forEach(([k, g]) => { if (g.res === 'Koşullu geçiş') R.push(`Kapı ${k} koşullu geçti; dokümantasyon eksikti.`); });
   Object.entries(S.meets).forEach(([k, v]) => { if (v.score < 55) R.push(`${G.meetings[k].title} zayıf geçti (${v.score}).`); });
   if (S.boss < 40) R.push(`Kemal Bey’in memnuniyeti ${S.boss}’e düştü.`);
@@ -283,11 +325,12 @@ function vEnd() {
   const sc0 = setScen(); const [h, msg] = S.limit && !S.failed ? (sc0.endT ? [total >= 60 ? sc0.endT : sc0.endT + ' (zorlu geçti)', sc0.endM] : [total >= 60 ? 'Kickoff haftası tamamlandı' : 'Kickoff haftası zorlu geçti', 'Projenin ilk haftasını bitirdin. Tam senaryoda bu proje 12 hafta sürer; aynı kararlarla devam etmek istersen yeni oyunda “SD-WAN dönüşümü”nü seç.']) : failed ? ['Proje başarısız', 'Proje hedeflerine ulaşamadı. Aşağıdaki post-mortem, nerede kırıldığını gösteriyor.'] : total >= 78 ? ['Beklentilerin üzerinde', 'Üç projeyi de ayakta tuttun. Müşteri referans olmayı kabul etti, Kemal Bey seni bir sonraki büyük projeye önermeyi düşünüyor.'] : ['Beklentileri karşılıyor', 'Projeler teslim edildi. Bazı kararlar zaman ve güven kaybettirdi ama toparladın.'];
   const tips = [...Object.values(S.meets).flatMap(x => x.improve || []), ...Object.values(S.docs).flatMap(x => (x.missing || []).slice(0, 1))].slice(0, 6);
   const decs = G.missions.map((_, i) => mis(i)).filter(x => x && x.dec && S.dec[x.id] !== undefined && !x.dec.method && !x.dec.o[S.dec[x.id]].best);
-  return `<div class="pane"><div class="card res" style="max-width:920px"><p class="note">${failed ? 'Proje post-mortem raporu' : 'Yıl sonu performans değerlendirmesi'} · Deniz Erol, PMO Müdürü</p><div class="big" style="${failed ? 'color:var(--down)' : ''}">${total}</div><h2 style="margin:8px 0">${h}</h2><p>${msg}</p>
+  return `<div class="pane"><div class="card res" style="max-width:920px"><p class="note">${failed ? 'Proje post-mortem raporu' : S.limit ? 'Senaryo değerlendirmesi' : 'Yıl sonu performans değerlendirmesi'} · Deniz Erol, PMO Müdürü</p><div class="big" style="${failed ? 'color:var(--down)' : ''}">${total}</div><h2 style="margin:8px 0">${h}</h2><p>${msg}</p>
   ${R.length ? `<h3 style="font-size:16px;margin:12px 0 4px">${failed ? 'Neden başarısız oldu?' : 'Dikkat çeken noktalar'}</h3><ul class="clean">${R.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+  ${karneHTML(total)}
   <div class="grid2"><div><h3 style="font-size:16px;margin:12px 0 4px">Puan dağılımı</h3><ul class="clean"><li>Metodoloji: ${S.method ? METH[S.method] : '—'}</li><li>Proje sağlığı: ${Math.round(avgV)}</li><li>Toplantılar: ${Math.round(avg(ms))}</li><li>Dokümantasyon: ${Math.round(avg(ds))}</li><li>Portföy: ${Math.round(pf)} (${G.projects.map(p => `${esc(p.s)} ${O.health[p.id]}`).join(', ')})</li><li>Patron memnuniyeti: ${S.boss}</li><li>Maliyet ve takvim: ${G.projects.map(p => { const e = evm(p.id); return `${esc(p.s)} CPI ${e.cpi.toFixed(2)} / SPI ${e.spi.toFixed(2)}`; }).join(' · ')}</li>${O.sprints.length ? `<li>Sprintler: ${O.sprints.map(s2 => `${s2.done}/${s2.committed}`).join(', ')} SP</li>` : ''}<li>Faz kapıları: ${Object.values(S.gates).map(g => g.res).join(', ') || '—'}</li>${agile() ? `<li>Yapılan daily: ${O.dailies}</li>` : ''}</ul></div>
   <div><h3 style="font-size:16px;margin:12px 0 4px">Gelişim önerileri</h3><ul class="clean">${tips.map(t => `<li>${esc(t)}</li>`).join('') || '<li>—</li>'}</ul></div></div>
-  ${decs.length ? `<h3 style="font-size:16px;margin:12px 0 4px">Geriye dönüp bakınca</h3><p class="note">Bu kararlarda başka bir yol, sonucu farklılaştırabilirdi.</p><ul class="clean">${decs.map(x => `<li><b>${esc(x.title)}:</b> ${esc(x.dec.tip)}</li>`).join('')}</ul>` : ''}
+  ${decs.length ? `<h3 style="font-size:16px;margin:12px 0 4px">Geriye dönüp bakınca</h3><p class="note">Bu kararlarda başka bir yol, sonucu farklılaştırabilirdi.</p><ul class="clean">${decs.map(x => { const c = conceptOf(x.id); return `<li><b>${esc(x.title)}:</b> ${esc(x.dec.tip)}${c ? ` <span class="note">(${esc(c[0])}: ${esc(c[1])})</span>` : ''}</li>`; }).join('')}</ul>` : ''}
   <div class="row"><button class="btn" data-act="restart">Yeniden oyna</button><button class="ghost" data-act="app" data-k="report">Proje raporu</button><button class="ghost" data-act="export">Bu oyunu dosyaya kaydet</button></div></div></div>`;
 }
 
